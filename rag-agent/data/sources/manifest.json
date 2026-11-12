@@ -1,0 +1,57 @@
+{
+  "schema_version": 2,
+  "scope": "Comprehensive Annual Report filings covering business descriptions, management commentary, strategic priorities, capex plans, risk disclosures, financial performance highlights, and SEBI investor education.",
+  "sources": [
+    {
+      "id": "reliance-fy2025-26",
+      "kind": "company_report",
+      "company_slug": "reliance-industries",
+      "company_name": "Reliance Industries Limited",
+      "symbol": "RELIANCE",
+      "fiscal_year": "2025-26",
+      "title": "Reliance Industries Limited Annual Report 2025-26",
+      "publisher": "Reliance Industries Limited",
+      "url": "https://www.ril.com/ar2025-26/RIL_IAR%202026.pdf",
+      "path": "company/reliance-industries/reliance-industries-annual-report-fy2025-26.pdf",
+      "include_pages": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+    },
+    {
+      "id": "adani-enterprises-fy2025-26",
+      "kind": "company_report",
+      "company_slug": "adani-enterprises",
+      "company_name": "Adani Enterprises Limited",
+      "symbol": "ADANIENT",
+      "fiscal_year": "2025-26",
+      "title": "Adani Enterprises Limited Annual Report 2025-26",
+      "publisher": "Adani Enterprises Limited",
+      "url": "https://www.adanienterprises.com/-/media/project/enterprisesv1/investors/investor-downloads/annual-report/ael-fy26.pdf",
+      "path": "company/adani-enterprises/adani-enterprises-annual-report-fy2025-26.pdf",
+      "include_pages": [3, 4, 5, 6, 7, 8, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 43, 44, 45]
+    },
+    {
+      "id": "hdfc-bank-fy2025-26",
+      "kind": "company_report",
+      "company_slug": "hdfc-bank",
+      "company_name": "HDFC Bank Limited",
+      "symbol": "HDFCBANK",
+      "fiscal_year": "2025-26",
+      "title": "HDFC Bank Limited Annual Report 2025-26",
+      "publisher": "HDFC Bank Limited",
+      "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/annual-reports/2025-26/reports/HDFC_Bank_IR26.pdf",
+      "path": "company/hdfc-bank/hdfc-bank-annual-report-fy2025-26.pdf",
+      "include_pages": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 46, 47, 48, 49, 50, 80, 81, 82]
+    },
+    {
+      "id": "sebi-financial-education-english",
+      "kind": "education",
+      "company_slug": null,
+      "company_name": null,
+      "symbol": null,
+      "title": "SEBI Financial Education Booklet (English)",
+      "publisher": "Securities and Exchange Board of India",
+      "url": "https://investor.sebi.gov.in/pdf/downloadable-documents/Financial%20Education%20Booklet%20-%20English.pdf",
+      "path": "education/sebi/sebi-financial-education-booklet-english.pdf",
+      "include_pages": "all"
+    }
+  ]
+}

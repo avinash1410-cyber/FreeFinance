@@ -1,0 +1,15 @@
+services:
+  rag-agent-backend:
+    build:
+      context: ./backend
+    container_name: rag-agent-backend
+    ports:
+      - "8010:8000"
+    volumes:
+      - ./data:/app/data
+      - ./backend/assistant:/app/assistant
+    environment:
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+      RAG_DATA_DIR: "/app/data"
+    restart: unless-stopped

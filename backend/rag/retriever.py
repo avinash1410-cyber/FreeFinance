@@ -1,0 +1,117 @@
+import re
+from stock.models import Stock
+from trader.models import Trader
+from relationship.models import RelationShip
+from order.models import Order
+from account.models import Customer
+from .knowledge_base import STATIC_KNOWLEDGE_DOCS
+
+
+class RAGRetriever:
+    """
+    Retrieves relevant platform documentation, live market quotes,
+    verified trader statistics, and user-specific portfolio state.
+    """
+
+    @classmethod
+    def retrieve(cls, query: str, user=None):
+        query_lower = query.lower()
+        retrieved_sources = []
+        context_chunks = []
+
+        # 1. Match static knowledge docs
+        for doc in STATIC_KNOWLEDGE_DOCS:
+            if any(kw in query_lower for kw in doc["keywords"]):
+                context_chunks.append(f"[{doc['topic']}]\n{doc['content']}")
+                retrieved_sources.append(doc["topic"])
+
+        # 1.5. Annual Report Vector Semantic Search
+        company_slug = None
+        if any(w in query_lower for w in ["reliance", "ril", "jio"]):
+            company_slug = "reliance-industries"
+        elif "hdfc" in query_lower:
+            company_slug = "hdfc-bank"
+        elif "adani" in query_lower:
+            company_slug = "adani-enterprises"
+
+        from .vector_search import AnnualReportVectorStore
+        vector_store = AnnualReportVectorStore.get_instance()
+        vector_matches = vector_store.search(query, top_k=3, company_slug=company_slug)
+        if vector_matches:
+            report_lines = []
+            for vm in vector_matches:
+                citation = vm["citation"]
+                report_lines.append(f"• {citation}:\n\"{vm['text']}\"")
+                retrieved_sources.append(citation)
+            context_chunks.append("[Annual Report Filings & Strategic Disclosures]\n" + "\n\n".join(report_lines))
+
+        # 2. Retrieve dynamic Stocks from Exchange
+        from stock.exchange_client import ExchangeClient, extract_symbol
+        quotes_map = ExchangeClient.get_all_quotes()
+
+        stocks = list(Stock.objects.all())
+        matched_stocks = []
+        for s in stocks:
+            s_name_lower = s.name.lower()
+            sym = extract_symbol(s.name).lower()
+            if s_name_lower in query_lower or sym in query_lower or any(w in query_lower for w in s_name_lower.split()):
+                matched_stocks.append(s)
+
+        if not matched_stocks and any(w in query_lower for w in ["stock", "stocks", "price", "market", "buy", "sell", "share"]):
+            matched_stocks = stocks[:5]
+
+        if matched_stocks:
+            stock_lines = []
+            for s in matched_stocks:
+                sym = extract_symbol(s.name)
+                q = quotes_map.get(sym)
+                live_price = q["last_price"] if q else s.price
+                change_str = f" ({q['p_change']:+.2f}%)" if q and "p_change" in q else ""
+                stock_lines.append(f"• {s.name}: Live LTP ₹{live_price:,}{change_str}, Market Cap {s.market_cap or 'N/A'}")
+            context_chunks.append("[Real-time Exchange Market Feed]\n" + "\n".join(stock_lines))
+            retrieved_sources.append("Live Market Feed")
+
+        # 3. Retrieve dynamic Traders
+        traders = list(Trader.objects.all())
+        matched_traders = []
+        for t in traders:
+            t_username = t.cust.user.username.lower() if t.cust and t.cust.user else ""
+            if t_username and (t_username in query_lower or any(w in query_lower for w in t_username.split())):
+                matched_traders.append(t)
+
+        if not matched_traders and any(w in query_lower for w in ["trader", "traders", "manager", "portfolio manager", "top", "invest"]):
+            matched_traders = traders[:4]
+
+        if matched_traders:
+            trader_lines = []
+            for t in matched_traders:
+                name = t.cust.user.username if t.cust and t.cust.user else f"Trader #{t.id}"
+                balance = t.cust.balance if t.cust else 0
+                reach = t.clients.count()
+                trader_lines.append(f"• {name}: Managed Pool ₹{balance:,}, Active Clients: {reach} investors")
+            context_chunks.append("[Verified Traders Registry]\n" + "\n".join(trader_lines))
+            retrieved_sources.append("Verified Traders Index")
+
+        # 4. Retrieve authenticated User context
+        if user and user.is_authenticated:
+            cust = Customer.objects.filter(user=user).first()
+            if cust:
+                user_info = [f"• User Account: {user.username} (Email: {user.email or 'N/A'})"]
+                user_info.append(f"• Available Wallet Balance: ₹{cust.balance or 0:,}")
+
+                orders = Order.objects.filter(cust=cust)
+                if orders.exists():
+                    order_items = [f"  - {o.stock.name if o.stock else 'Stock'}: {o.quantity} shares @ ₹{o.orderPrice or 0}" for o in orders[:5]]
+                    user_info.append("• Active Stock Positions:\n" + "\n".join(order_items))
+                else:
+                    user_info.append("• Active Stock Positions: No active stock holdings yet.")
+
+                rels = RelationShip.objects.filter(cust=cust)
+                if rels.exists():
+                    trader_names = [r.trader.cust.user.username for r in rels if r.trader and r.trader.cust and r.trader.cust.user]
+                    user_info.append(f"• Delegated Traders Hired: {', '.join(trader_names)}")
+
+                context_chunks.append("[User Private Portfolio Context]\n" + "\n".join(user_info))
+                retrieved_sources.append("Personal Portfolio State")
+
+        return "\n\n".join(context_chunks), list(dict.fromkeys(retrieved_sources))

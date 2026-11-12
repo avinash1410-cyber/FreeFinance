@@ -1,0 +1,92 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: freefinance-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: freefinance_db
+      POSTGRES_USER: freefinance_user
+      POSTGRES_PASSWORD: freefinance_password
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freefinance_user -d freefinance_db"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: freefinance-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: freefinance-backend:latest
+    container_name: freefinance-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - DJANGO_DEBUG=True
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_NAME=freefinance_db
+      - DB_USER=freefinance_user
+      - DB_PASSWORD=freefinance_password
+      - DB_HOST=db
+      - DB_PORT=5432
+      - REDIS_URL=redis://redis:6379/1
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: sh -c "python manage.py migrate --noinput && python /app/back/seed_all.py && python manage.py runserver 0.0.0.0:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: freefinance-frontend:latest
+    container_name: freefinance-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  dummy-exchange:
+    build:
+      context: ./dummy_exchange
+      dockerfile: Dockerfile
+    image: freefinance-dummy-exchange:latest
+    container_name: freefinance-dummy-exchange
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0
+      - EXCHANGE_CODE=NSE
+      - TICK_INTERVAL_SEC=1.0
+      - EXCHANGE_PROVIDER_MODE=REAL_NSE
+
+volumes:
+  postgres_data:
+  redis_data:

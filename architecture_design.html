@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FreeFinance - System Architecture & Service Design Specification</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  @page {
+    size: A4;
+    margin: 16mm 14mm 16mm 14mm;
+    @bottom-right {
+      content: counter(page);
+      font-family: 'Inter', sans-serif;
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+    @bottom-left {
+      content: "FreeFinance • System Architecture & Service Design Specification";
+      font-family: 'Inter', sans-serif;
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1e293b;
+    background-color: #ffffff;
+    line-height: 1.52;
+    font-size: 9.3pt;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Cover Section */
+  .cover {
+    background: linear-gradient(135deg, #090d16 0%, #1e1b4b 55%, #0284c7 100%);
+    color: #ffffff;
+    padding: 34px 28px;
+    border-radius: 12px;
+    margin-bottom: 22px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+  }
+
+  .cover h1 {
+    font-size: 23pt;
+    font-weight: 800;
+    margin: 0 0 6px 0;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+  }
+
+  .cover .subtitle {
+    font-size: 11.5pt;
+    color: #93c5fd;
+    font-weight: 500;
+    margin-bottom: 16px;
+  }
+
+  .cover .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    font-size: 8pt;
+  }
+
+  .meta-item strong {
+    display: block;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-size: 7pt;
+    letter-spacing: 0.05em;
+    margin-bottom: 2px;
+  }
+
+  .meta-item span {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  h2 {
+    font-size: 13.5pt;
+    font-weight: 700;
+    color: #0f172a;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 5px;
+    margin-top: 20px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    page-break-after: avoid;
+  }
+
+  .section-badge {
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 8.5pt;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-right: 8px;
+    display: inline-block;
+  }
+
+  h3 {
+    font-size: 10.8pt;
+    font-weight: 600;
+    color: #1e293b;
+    margin-top: 13px;
+    margin-bottom: 6px;
+    page-break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+  }
+
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 7.8pt;
+    padding: 10px 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 6px 0 10px 0;
+    border: 1px solid #1e293b;
+    line-height: 1.4;
+    page-break-inside: avoid;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 8pt;
+    border: 1px solid #e2e8f0;
+  }
+
+  pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    border: none;
+    font-size: inherit;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 13px 0;
+    font-size: 8.3pt;
+    page-break-inside: avoid;
+  }
+
+  th {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+    text-align: left;
+    padding: 7px 8px;
+    border: 1px solid #e2e8f0;
+    text-transform: uppercase;
+    font-size: 7pt;
+    letter-spacing: 0.05em;
+  }
+
+  td {
+    padding: 6px 8px;
+    border: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) td {
+    background-color: #fafbfc;
+  }
+
+  .callout {
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin: 9px 0;
+    border-left: 4px solid #0284c7;
+    background: #f0f9ff;
+    font-size: 8.6pt;
+    page-break-inside: avoid;
+  }
+
+  .callout-success {
+    border-left-color: #10b981;
+    background: #ecfdf5;
+  }
+
+  .callout-warning {
+    border-left-color: #f59e0b;
+    background: #fffbeb;
+  }
+
+  .callout-danger {
+    border-left-color: #ef4444;
+    background: #fef2f2;
+  }
+
+  .callout strong {
+    color: #0f172a;
+  }
+
+  .arch-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 9px 0;
+    page-break-inside: avoid;
+  }
+
+  .service-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 11px;
+    page-break-inside: avoid;
+  }
+
+  .service-card.green { border-left-color: #10b981; }
+  .service-card.amber { border-left-color: #f59e0b; }
+  .service-card.purple { border-left-color: #8b5cf6; }
+  .service-card.red { border-left-color: #ef4444; }
+
+  .service-card h4 {
+    margin: 0 0 4px 0;
+    font-size: 9.8pt;
+    color: #0f172a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .service-card .badge {
+    font-size: 7.2pt;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-green { background: #dcfce7; color: #15803d; }
+  .badge-purple { background: #f3e8ff; color: #6b21a8; }
+  .badge-amber { background: #fef3c7; color: #92400e; }
+
+  .page-break {
+    page-break-before: always;
+  }
+
+  ul, ol {
+    margin: 0 0 8px 0;
+    padding-left: 18px;
+  }
+
+  li {
+    margin-bottom: 3px;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 6px;
+  }
+
+  .flow-number {
+    background: #0284c7;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 7.5pt;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .flow-text {
+    flex-grow: 1;
+  }
+</style>
+</head>
+<body>
+
+<!-- Cover Section -->
+<div class="cover">
+  <h1>FreeFinance</h1>
+  <div class="subtitle">System Architecture & Service Design Specification • Institutional Trading Platform</div>
+  <div class="meta-grid">
+    <div class="meta-item">
+      <strong>Architecture Type</strong>
+      <span>Containerized Microservices</span>
+    </div>
+    <div class="meta-item">
+      <strong>Orchestrator</strong>
+      <span>Kubernetes (Minikube / EKS)</span>
+    </div>
+    <div class="meta-item">
+      <strong>Data Engine</strong>
+      <span>PostgreSQL 15 + Redis 7</span>
+    </div>
+    <div class="meta-item">
+      <strong>Market Simulator</strong>
+      <span>FastAPI + WebSockets</span>
+    </div>
+  </div>
+</div>
+
+<h2>1. Executive Architectural Blueprint</h2>
+<p>
+  <strong>FreeFinance</strong> is a full-featured algorithmic financial trading, social portfolio management, and real-time market data platform. It is engineered to deliver zero-latency tick data, institutional-grade order execution, portfolio copy-trading, and conversational AI market intelligence.
+</p>
+
+<div class="arch-box">
+  <div style="font-weight:700; color:#0f172a; margin-bottom:6px; font-size:8.8pt;">Global Component & Dataflow Topology:</div>
+  <pre><code>┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                       CLIENT / WEB BROWSER LAYER                                     │
+│  • React SPA (Single Page Application)       • HTML5 Canvas & TradingView Charts                     │
+│  • Material-UI Dark Theme                    • Native HTML5 WebSocket Client                         │
+└──────────────────────────────────────────────────┬───────────────────────────────────────────────────┘
+                                                   │
+                                                   │ HTTP / WebSocket (NodePort 30080 / Port 80)
+                                                   ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                    FRONTEND & REVERSE PROXY LAYER                                    │
+│  Service: frontend:80 (Nginx Alpine Proxy & Web Server)                                              │
+│  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │ • Serves Static Assets (HTML, JS, CSS, Media) with SPA client-side fallback (try_files)        │  │
+│  │ • Route ^~ /api/v1/  ──► Forward to Dummy Exchange (High priority REST)                        │  │
+│  │ • Route ^~ /ws/      ──► Forward to Dummy Exchange (WebSocket upgrade with 24-hr timeouts)    │  │
+│  │ • Route /api/        ──► Forward to Django Backend (SimpleJWT authentication)                  │  │
+│  │ • Route ~ ^/(stock|account|trader|order|relationship|rag|paytm)/ ──► Forward to Django        │  │
+│  └────────────────────────────────────────────────────────────────────────────────────────────────┘  │
+└────────────────────────────────────────┬───────────────────────────────────────┬─────────────────────┘
+                                         │                                       │
+                      HTTP / WS Ticks    │                                       │ HTTP REST & Auth
+                      (Port 8080)        │                                       │ (Port 8000)
+                                         ▼                                       ▼
+┌──────────────────────────────────────────────┐       ┌───────────────────────────────────────────────┐
+│           DUMMY EXCHANGE MICROSERVICE        │       │             CORE DJANGO BACKEND               │
+│  Service: dummy-exchange:8080                │       │  Service: backend:8000 (Gunicorn 3 Workers)   │
+│  • Framework: FastAPI + Uvicorn Asyncio      │       │  • Framework: Django 4.x + REST Framework     │
+│  • Market Simulator: Geometric Brownian      │       │  • Auth: SimpleJWT Bearer Token Management    │
+│    Motion price generator for NSE/BSE stocks │       │  • Business Logic Modules:                    │
+│  • In-Memory Order Book (L2 Depth: Bid/Ask)  │       │    - account: Wallets & Client Profiles       │
+│  • 1-Second WebSocket Broadcaster Loop       │       │    - stock: Catalog & Quote Enrichment        │
+│  • REST Endpoints (/api/v1/market/quotes)    │       │    - order: Order Matching & History          │
+│  • Circuit Breaker Engine (+/- 10% Limits)   │       │    - trader: Pro Portfolios & Risk Scoring    │
+└───────────────────────┬──────────────────────┘       │    - relationship: Copy Trading Engine        │
+                        │                              │    - rag: Hybrid AI Research & QA Copilot     │
+                        │ Inter-Service Quote Sync     │    - paytm: Payment Gateway Balance Top-up    │
+                        └─────────────────────────────►└──────┬───────────────────────┬────────────────┘
+                                                              │                       │
+                                             Read/Write ACID  │                       │ Cache & Queues
+                                             Transactions     │                       │ (Port 6379)
+                                             (Port 5432)      ▼                       ▼
+                                               ┌──────────────────────┐     ┌──────────────────────┐
+                                               │      POSTGRESQL      │     │      REDIS CACHE     │
+                                               │ Service: postgres    │     │ Service: redis       │
+                                               │ • PostgreSQL 15      │     │ • Redis 7 In-Memory  │
+                                               │ • 2Gi Persistent PVC │     │ • API Response Cache │
+                                               │ • User & Order Ledger│     │ • Celery Broker/Queue│
+                                               └──────────────────────┘     └──────────────────────┘</code></pre>
+</div>
+
+<h3>Modular Microservice Repository Structure</h3>
+<p>
+  The FreeFinance codebase is organized into dedicated, self-contained microservice directories. The Django backend, React frontend, and FastAPI exchange are completely isolated from one another with their own container definitions and dependency manifests:
+</p>
+<div class="arch-box">
+<pre><code>FreeFinance/
+├── backend/                  # CORE DJANGO BACKEND & TRANSACTION LEDGER
+│   ├── account/              # User identities, Customer wallets, JWT token management
+│   ├── back/                 # Django project settings, WSGI entrypoint, Celery, seed scripts
+│   ├── category/             # Sector definitions (Tech, EV, Banking, Conglomerate)
+│   ├── design/               # Styling, templates, and UI layout assets
+│   ├── images/               # Media and branding static files
+│   ├── order/                # Trade execution engine, order matching, transaction history
+│   ├── paytm/                # Paytm payment gateway integration & checksum utilities
+│   ├── rag/                  # AI Financial Copilot (Retriever, Generator, Knowledge Base)
+│   ├── relationship/         # Social copy-trading & client-trader capital allocation
+│   ├── stock/                # Stock instruments catalog & ExchangeClient quote sync
+│   ├── trader/               # Professional trader profiles, risk rankings & track records
+│   ├── watchlist/            # User-curated favorite ticker watchlists
+│   ├── templates/ & static/  # Django HTML templates and static assets
+│   ├── manage.py             # Django administrative management CLI
+│   ├── requirements.txt      # Python dependencies for the core backend
+│   └── Dockerfile            # Container build definition for the backend
+│
+├── frontend/                 # CLIENT WEB APP & NGINX REVERSE PROXY
+│   ├── src/                  # React SPA: Canvas charts, pages, AuthContext, LiveMarketContext
+│   ├── public/               # Public HTML5 template, icons, manifest
+│   ├── nginx.conf            # High-performance routing: /api/v1/, /ws/, /api/, SPA fallback
+│   ├── package.json          # Node.js NPM dependency specification
+│   └── Dockerfile            # 2-stage container build (Node.js compile -> Nginx Alpine serve)
+│
+├── dummy_exchange/           # REAL-TIME MARKET SIMULATOR MICROSERVICE
+│   ├── api/                  # REST endpoints (/api/v1/market/quotes, /depth, /candles)
+│   ├── core/                 # Geometric Brownian Motion stochastic simulator & order book
+│   ├── models/               # Pydantic data schemas for market ticks and depth
+│   ├── main.py               # FastAPI application lifecycle & WebSocket broadcaster
+│   ├── requirements.txt      # FastAPI and Uvicorn dependency specifications
+│   └── Dockerfile            # Container build definition for the exchange
+│
+├── k8s/                      # KUBERNETES PRODUCTION ORCHESTRATION MANIFESTS
+│   ├── backend.yaml          # Backend Deployment (3 Gunicorn workers) & ClusterIP Service
+│   ├── backend-migration.yaml # One-off schema migration Job
+│   ├── dummy-exchange.yaml   # FastAPI Deployment & ClusterIP Service
+│   ├── frontend.yaml         # React+Nginx Deployment & NodePort 30080 Service
+│   └── infrastructure.yaml   # PostgreSQL 15 (PVC), Redis 7, Secrets, and Namespace
+│
+├── docker-compose.yml        # Unified multi-service local development stack
+└── README.md                 # Complete system documentation</code></pre>
+</div>
+
+<div class="page-break"></div>
+
+<h2>2. Service Ecosystem Registry & Criticality Matrix</h2>
+<p>
+  Every microservice and subsystem in FreeFinance owns a distinct, decoupled responsibility. Below is the technical registry detailing each service's implementation, network coordinates, and operational impact.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Service Name</th>
+      <th>Technology Stack</th>
+      <th>Network Address</th>
+      <th>Service Type</th>
+      <th>Primary Role</th>
+      <th>Impact if Down</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Frontend</strong></td>
+      <td>React 18 + Nginx Alpine</td>
+      <td><code>frontend:80</code> (NodePort 30080)</td>
+      <td>Gateway / Presentation</td>
+      <td>Delivers UI, renders charts, reverse-proxies all HTTP & WebSocket traffic.</td>
+      <td><span class="badge badge-amber">CRITICAL</span> Users cannot access the web application.</td>
+    </tr>
+    <tr>
+      <td><strong>Dummy Exchange</strong></td>
+      <td>FastAPI + Uvicorn</td>
+      <td><code>dummy-exchange:8080</code></td>
+      <td>Microservice / Simulator</td>
+      <td>Generates live NSE/BSE ticks, broadcasts WebSockets, provides L1/L2 order book.</td>
+      <td><span class="badge badge-amber">HIGH</span> Charts freeze; live prices fall back to cached base prices.</td>
+    </tr>
+    <tr>
+      <td><strong>Django Backend</strong></td>
+      <td>Django 4.x + Gunicorn</td>
+      <td><code>backend:8000</code></td>
+      <td>Core API / Business Logic</td>
+      <td>Handles authentication, order placement, client-trader copying, balances, and RAG.</td>
+      <td><span class="badge badge-amber">CRITICAL</span> Login, trading, orders, and balances stop functioning.</td>
+    </tr>
+    <tr>
+      <td><strong>PostgreSQL</strong></td>
+      <td>PostgreSQL 15 + PVC</td>
+      <td><code>postgres:5432</code></td>
+      <td>Relational Database</td>
+      <td>Stores user accounts, financial transactions, order books, and trader relationships.</td>
+      <td><span class="badge badge-amber">CRITICAL</span> Backend halts; zero data persistence or auth validation.</td>
+    </tr>
+    <tr>
+      <td><strong>Redis</strong></td>
+      <td>Redis 7 In-Memory</td>
+      <td><code>redis:6379</code></td>
+      <td>Cache & Task Broker</td>
+      <td>Caches frequently requested market data; serves as Celery asynchronous broker.</td>
+      <td><span class="badge badge-blue">MEDIUM</span> Performance degrades; async background tasks queue up.</td>
+    </tr>
+    <tr>
+      <td><strong>RAG AI Copilot</strong></td>
+      <td>LangChain + In-Memory Vector</td>
+      <td>Internal Django Subsystem</td>
+      <td>AI Analytics Engine</td>
+      <td>Retrieves user portfolio state & stock fundamentals to answer investment queries.</td>
+      <td><span class="badge badge-green">LOW</span> AI assistant unavailable; core trading remains unaffected.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3. In-Depth Service Breakdown & Architectural Workings</h2>
+
+<!-- Service 1: Frontend & Reverse Proxy -->
+<div class="service-card">
+  <h4>
+    <span>Service 1: Frontend & Reverse Proxy Layer</span>
+    <span class="badge badge-blue">Nginx + React SPA</span>
+  </h4>
+  <p><strong>Where It Is Used:</strong> Deployed as the public-facing entry point of the entire application inside the Kubernetes cluster via NodePort <code>30080</code>.</p>
+  <p><strong>Why It Is Important:</strong></p>
+  <ul>
+    <li><strong>Solves the Same-Origin (CORS) Problem:</strong> By placing Nginx in front of both the Django backend and the Dummy Exchange, the browser talks exclusively to <code>http://192.168.49.2:30080/</code>. Browser requests never face Cross-Origin Resource Sharing (CORS) blocking.</li>
+    <li><strong>Client-Side Routing:</strong> Serves the React Single Page Application and gracefully falls back to <code>/index.html</code> via Nginx's <code>try_files $uri $uri/ /index.html;</code> for client-side React Router navigation.</li>
+    <li><strong>WebSocket Protocol Upgrade:</strong> Nginx acts as an HTTP/1.1 WebSocket gateway, preserving persistent bidirectional communication channels between browser charts and the Dummy Exchange.</li>
+  </ul>
+  <p><strong>How It Works Internally:</strong></p>
+  <ul>
+    <li><code>LiveMarketContext.jsx</code>: Uses dynamic window origin resolution (<code>window.location.host</code>) to connect to <code>/ws/ticks</code>. When market ticks arrive, it updates an in-memory symbol hashmap and triggers instant canvas chart re-renders.</li>
+    <li><code>AuthContext.js</code> & <code>useAxios.js</code>: Intercepts all REST requests, appends <code>Authorization: Bearer &lt;token&gt;</code> headers, and automatically requests JWT token refreshes at <code>/api/token/refresh/</code> when tokens expire.</li>
+  </ul>
+</div>
+
+<!-- Service 2: Dummy Exchange -->
+<div class="service-card green">
+  <h4>
+    <span>Service 2: Dummy Exchange Microservice</span>
+    <span class="badge badge-green">FastAPI + Asyncio + Uvicorn</span>
+  </h4>
+  <p><strong>Where It Is Used:</strong> Deployed as a standalone internal microservice (<code>dummy-exchange:8080</code>) consumed by both the frontend (via Nginx proxy) and the Django backend (via <code>ExchangeClient</code>).</p>
+  <p><strong>Why It Is Important:</strong></p>
+  <ul>
+    <li><strong>Institutional-Grade Simulation:</strong> Real financial market data APIs (Bloomberg, Refinitiv, NSE/BSE feeds) are prohibitively expensive and strictly rate-limited. This microservice accurately emulates live equity trading behavior.</li>
+    <li><strong>Realistic Market Dynamics:</strong> Employs a continuous <strong>Geometric Brownian Motion</strong> stochastic process with intraday drift, historical volatility parameters, dynamic upper/lower circuit limits (±10%), and day high/low records.</li>
+    <li><strong>Sub-Second Tick Broadcasting:</strong> Broadcasts live market ticks to hundreds of concurrent WebSocket subscribers without blocking the event loop.</li>
+  </ul>
+  <p><strong>How It Works Internally:</strong></p>
+  <ul>
+    <li><strong>Lifespan Event Loop:</strong> On FastAPI startup, an asynchronous background task <code>background_tick_broadcaster()</code> is spawned. Every 1.0 second, it mutates stock prices according to volatility equations, updates volume and VWAP (Volume Weighted Average Price), and pushes JSON batches to all connected WebSocket clients.</li>
+    <li><strong>L2 Order Book Depth:</strong> Implements an in-memory order book generating the top 5 bids and asks around the Last Traded Price (LTP) to simulate real exchange market depth.</li>
+  </ul>
+</div>
+
+<div class="page-break"></div>
+
+<!-- Service 3: Core Django Backend -->
+<div class="service-card purple">
+  <h4>
+    <span>Service 3: Core Financial Backend</span>
+    <span class="badge badge-purple">Django 4.x + REST Framework + Gunicorn</span>
+  </h4>
+  <p><strong>Where It Is Used:</strong> Deployed behind Nginx as the primary business logic engine (<code>backend:8000</code>), communicating directly with PostgreSQL and Redis.</p>
+  <p><strong>Why It Is Important:</strong></p>
+  <ul>
+    <li><strong>Financial Integrity & Ledger:</strong> Enforces double-entry balance accounting. When a user buys a stock, funds are debited from the customer's wallet balance, the order is registered with execution timestamps, and portfolio holdings are updated within an ACID-compliant database transaction.</li>
+    <li><strong>Security & Authentication:</strong> Implements JSON Web Token (JWT) asymmetric/symmetric authentication with short-lived access tokens (5 minutes) and durable refresh tokens.</li>
+    <li><strong>Social / Copy Trading Engine:</strong> Manages the complex relationships between retail clients and professional traders, tracking invested capital, returns on investment (ROI / Turnout), and trade distribution.</li>
+  </ul>
+  <p><strong>Detailed Subsystem Architecture:</strong></p>
+  <table>
+    <thead>
+      <tr>
+        <th>Django Module</th>
+        <th>Key Models / Files</th>
+        <th>Operational Responsibilities</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>account</code></td>
+        <td><code>Customer</code>, <code>User</code></td>
+        <td>User registration, login, wallet balance tracking, customer profile management.</td>
+      </tr>
+      <tr>
+        <td><code>stock</code></td>
+        <td><code>Stock</code>, <code>exchange_client.py</code></td>
+        <td>Maintains stock catalog, categories, and dynamically enriches database models with live quotes from Dummy Exchange.</td>
+      </tr>
+      <tr>
+        <td><code>order</code></td>
+        <td><code>Order</code></td>
+        <td>Processes Buy and Sell orders, tracks quantity, execution price, trade date, and associated trader/client entities.</td>
+      </tr>
+      <tr>
+        <td><code>trader</code></td>
+        <td><code>Trader</code></td>
+        <td>Maintains professional trader profiles, trading track records, risk rankings, and portfolio statistics.</td>
+      </tr>
+      <tr>
+        <td><code>relationship</code></td>
+        <td><code>RelationShip</code></td>
+        <td>Social trading mechanism linking a client to a trader, tracking invested funds and shared orders.</td>
+      </tr>
+      <tr>
+        <td><code>category</code></td>
+        <td><code>Categories</code></td>
+        <td>Industry sectors (Technology, Automotive & EV, Banking & Finance, Energy & Conglomerate).</td>
+      </tr>
+      <tr>
+        <td><code>watchlist</code></td>
+        <td><code>Watchlist</code></td>
+        <td>User-specific watchlists for monitoring preferred instruments.</td>
+      </tr>
+      <tr>
+        <td><code>paytm</code></td>
+        <td>Payment checksum utilities</td>
+        <td>Integrates Paytm payment gateway for online fund deposits into trading accounts.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Service 4: RAG AI Subsystem -->
+<div class="service-card amber">
+  <h4>
+    <span>Service 4: AI Financial Research Copilot (RAG Subsystem)</span>
+    <span class="badge badge-amber">LangChain + Knowledge Base + PostgreSQL Context</span>
+  </h4>
+  <p><strong>Where It Is Used:</strong> Embedded directly within the Django backend as an internal micro-service module (<code>rag/</code>), accessible via <code>/rag/query/</code>.</p>
+  <p><strong>Why It Is Important:</strong></p>
+  <ul>
+    <li><strong>Personalized Financial Guidance:</strong> Enables users to ask natural-language questions such as <em>"What is my portfolio risk?"</em> or <em>"Explain the current trend for Reliance Industries"</em>.</li>
+    <li><strong>Zero Hallucination with Real Data:</strong> Unlike standard LLMs that invent financial figures, the RAG (Retrieval-Augmented Generation) pipeline grounds answers in the user's actual database records and live market quotes.</li>
+  </ul>
+  <p><strong>How It Works Internally:</strong></p>
+  <div class="flow-step">
+    <div class="flow-number">1</div>
+    <div class="flow-text"><strong>Retrieval (<code>retriever.py</code>):</strong> Queries PostgreSQL for the user's customer balance, active holdings, and recent orders, and combines them with static stock analysis documents from <code>knowledge_base.py</code>.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">2</div>
+    <div class="flow-text"><strong>Context Assembly:</strong> Compiles a structured context payload injecting live stock prices retrieved via <code>ExchangeClient</code>.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">3</div>
+    <div class="flow-text"><strong>Generation (<code>generator.py</code>):</strong> Synthesizes an authoritative financial analysis containing verifiable citations and suggested follow-up prompts.</div>
+  </div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- Service 5: Database Layer -->
+<div class="service-card red">
+  <h4>
+    <span>Service 5: Relational Storage Engine</span>
+    <span class="badge badge-amber">PostgreSQL 15 + PersistentVolumeClaim</span>
+  </h4>
+  <p><strong>Where It Is Used:</strong> Deployed as a dedicated database pod (<code>postgres:5432</code>) bound to a Kubernetes PersistentVolumeClaim (<code>postgres-pvc</code>, 2Gi).</p>
+  <p><strong>Why It Is Important:</strong></p>
+  <ul>
+    <li><strong>Durable Financial Ledger:</strong> Container filesystems are ephemeral. If a pod crashes or restarts, unpersisted data is wiped out. The PVC ensures that customer balances, historical trades, and user accounts remain permanently intact on physical disk.</li>
+    <li><strong>Relational Integrity:</strong> Strict foreign key constraints guarantee that an order cannot exist without an authentic stock and verified customer account.</li>
+  </ul>
+  <p><strong>Key Database Schema Relationships:</strong></p>
+  <pre><code>[ auth_user ] 1 ── 1 [ account_customer ] 1 ── * [ order_order ] * ── 1 [ stock_stock ]
+                              │                            │
+                              │ 1                          │ *
+                              ▼                            ▼
+                      [ trader_trader ] 1 ── * [ relationship_relationship ]</code></pre>
+</div>
+
+<!-- Service 6: Redis Caching -->
+<div class="service-card">
+  <h4>
+    <span>Service 6: In-Memory Cache & Asynchronous Broker</span>
+    <span class="badge badge-blue">Redis 7 Alpine</span>
+  </h4>
+  <p><strong>Where It Is Used:</strong> Deployed as an internal in-memory data store (<code>redis:6379</code>) utilized by Django caching and Celery queues.</p>
+  <p><strong>Why It Is Important:</strong></p>
+  <ul>
+    <li><strong>High-Speed Caching:</strong> Frequently accessed catalog queries (e.g., categories, stock metadata, trader profiles) are cached in Redis to eliminate redundant database I/O.</li>
+    <li><strong>Celery Task Broker:</strong> Acts as the message queue coordinating background tasks, scheduled market rollups, and asynchronous notifications.</li>
+  </ul>
+</div>
+
+<h2>4. End-to-End Data Flow & Transaction Lifecycles</h2>
+
+<h3>Flow A: The Live Market Streaming Lifecycle</h3>
+<p>How real-time stock prices travel from the simulation engine to user charts:</p>
+<div class="arch-box">
+  <div class="flow-step">
+    <div class="flow-number">1</div>
+    <div class="flow-text"><strong>Price Calculation:</strong> Every 1000ms, the Dummy Exchange simulator calculates a new Last Traded Price (LTP), high, low, VWAP, and volume for all 10 tracked equities.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">2</div>
+    <div class="flow-text"><strong>WebSocket Broadcast:</strong> The exchange pushes a JSON frame (<code>type: "TICK_BROADCAST"</code>) to the active WebSocket connection.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">3</div>
+    <div class="flow-text"><strong>Reverse Proxy Routing:</strong> Nginx maintains the persistent connection through its <code>location ^~ /ws/</code> proxy rule without buffering.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">4</div>
+    <div class="flow-text"><strong>State Consumption:</strong> React's <code>LiveMarketContext</code> receives the tick, detects if price moved up or down (setting flash indicators), and updates the global symbol dictionary.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">5</div>
+    <div class="flow-text"><strong>Canvas Chart Re-render:</strong> Stock charts (<code>StockMarketChart.jsx</code>) and market watch rows visually pulse green or red and append new candle data points in real time.</div>
+  </div>
+</div>
+
+<h3>Flow B: The Trade Execution & Order Lifecycle</h3>
+<p>What happens under the hood when a user executes a buy or sell order:</p>
+<div class="arch-box">
+  <div class="flow-step">
+    <div class="flow-number">1</div>
+    <div class="flow-text"><strong>Order Submission:</strong> User enters quantity and clicks "Buy Stock". React submits a <code>POST /order/create/</code> with the JWT access token.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">2</div>
+    <div class="flow-text"><strong>Authentication & Authorization:</strong> Django intercepts the request, validates the JWT token against <code>auth_user</code>, and resolves the <code>Customer</code> entity.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">3</div>
+    <div class="flow-text"><strong>Quote Validation:</strong> Django's <code>ExchangeClient</code> queries the Dummy Exchange to fetch the latest guaranteed price and verify circuit limit compliance.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">4</div>
+    <div class="flow-text"><strong>Atomic Settlement:</strong> Within a database transaction, Django confirms <code>balance &gt;= orderPrice * quantity</code>, deducts the capital, writes an immutable <code>Order</code> record, and commits to PostgreSQL.</div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-number">5</div>
+    <div class="flow-text"><strong>Copy-Trading Replication:</strong> If the user is a designated <code>Trader</code>, the <code>RelationShip</code> table identifies all subscribed clients and creates corresponding mirrored allocations.</div>
+  </div>
+</div>
+
+<div class="page-break"></div>
+
+<h2>5. Resilience, Failure Modes & Self-Healing Architecture</h2>
+<p>
+  In a production trading environment, any component can experience failure (network blips, memory leaks, high concurrency). FreeFinance is architected with defensive redundancy and automated Kubernetes recovery:
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Component Under Failure</th>
+      <th>Immediate Failure Consequence</th>
+      <th>Systemic Resilience & Recovery Mechanism</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Dummy Exchange Pod Crashes</strong></td>
+      <td>WebSocket connection drops; live price ticks stop broadcasting.</td>
+      <td>
+        • <strong>Automatic Reconnection:</strong> React's <code>LiveMarketContext</code> catches <code>ws.onclose</code> and initiates exponential backoff reconnects.<br>
+        • <strong>HTTP Polling Fallback:</strong> If WebSockets are unavailable, frontend gracefully polls <code>/api/v1/market/quotes</code> every 1.5s.<br>
+        • <strong>Self-Healing:</strong> Kubernetes liveness probe fails; kubelet immediately restarts the pod within seconds.
+      </td>
+    </tr>
+    <tr>
+      <td><strong>PostgreSQL Pod Restarts</strong></td>
+      <td>Active database transactions fail with connection error.</td>
+      <td>
+        • <strong>Persistent Data Safety:</strong> Volume storage is bound to <code>postgres-pvc</code>; zero data loss occurs upon restart.<br>
+        • <strong>Readiness Probe Protection:</strong> Django workers hold requests until <code>pg_isready</code> probe confirms database recovery.
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Redis Cache Eviction / Restart</strong></td>
+      <td>Cache misses occur on market metadata queries.</td>
+      <td>
+        • <strong>Graceful Degradation:</strong> Django's <code>cache_utils.py</code> automatically falls back to querying PostgreSQL directly if Redis is unreachable.
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Frontend Nginx Pod Crashes</strong></td>
+      <td>Incoming HTTP requests temporarily return 502/504.</td>
+      <td>
+        • <strong>Multi-Replica Scaling:</strong> Deploying 2+ replicas behind the Kubernetes NodePort/LoadBalancer guarantees zero-downtime failover.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>6. Technical Glossary for Stakeholders & Developers</h2>
+<div class="arch-box">
+  <ul>
+    <li><strong>ACID:</strong> Atomicity, Consistency, Isolation, Durability — the database standard ensuring financial transactions are executed reliably without partial data states.</li>
+    <li><strong>L1 vs L2 Market Data:</strong> L1 provides the basic quote (Last Traded Price, Day High, Day Low, Volume). L2 provides the <em>order book depth</em> showing the top 5 bid and ask limit orders currently queued on the exchange.</li>
+    <li><strong>Geometric Brownian Motion (GBM):</strong> The mathematical stochastic formula used by modern quantitative finance to model realistic random stock price fluctuation with drift and volatility.</li>
+    <li><strong>NodePort vs ClusterIP:</strong> <code>ClusterIP</code> is an internal-only IP address used for microservice-to-microservice calls inside the cluster. <code>NodePort</code> exposes a port externally on the physical host machine, allowing external web browsers to connect.</li>
+    <li><strong>PVC (PersistentVolumeClaim):</strong> A declarative Kubernetes request for durable storage that guarantees database files survive when containers are stopped or upgraded.</li>
+    <li><strong>RAG (Retrieval-Augmented Generation):</strong> An artificial intelligence design pattern that fetches specific internal database facts before passing them to an LLM, preventing hallucinated answers.</li>
+    <li><strong>SPA (Single Page Application):</strong> A modern web architecture where a single HTML page is loaded, and subsequent views are dynamically re-rendered in JavaScript without reloading the entire page.</li>
+  </ul>
+</div>
+
+<div class="callout callout-success">
+  <strong>Architecture Summary:</strong> FreeFinance combines the high throughput of FastAPI asynchronous streaming, the transactional rigor of Django and PostgreSQL, the caching speed of Redis, and the self-healing orchestration of Kubernetes to provide a complete, scalable, and resilient financial trading ecosystem.
+</div>
+
+<div style="margin-top: 30px; text-align: center; color: #94a3b8; font-size: 8pt; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+  FreeFinance Architecture & Platform Engineering Team • Generated November 2026 • Document ID: FF-ARCH-SPEC-V1
+</div>
+
+</body>
+</html>

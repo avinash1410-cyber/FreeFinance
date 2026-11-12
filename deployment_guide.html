@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FreeFinance - Complete Kubernetes Deployment Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  @page {
+    size: A4;
+    margin: 18mm 15mm 18mm 15mm;
+    @bottom-right {
+      content: counter(page);
+      font-family: 'Inter', sans-serif;
+      font-size: 9pt;
+      color: #64748b;
+    }
+    @bottom-left {
+      content: "FreeFinance • Kubernetes Deployment Guide";
+      font-family: 'Inter', sans-serif;
+      font-size: 9pt;
+      color: #64748b;
+    }
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1e293b;
+    background-color: #ffffff;
+    line-height: 1.55;
+    font-size: 10pt;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Cover / Header section */
+  .cover {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #0369a1 100%);
+    color: #ffffff;
+    padding: 36px 30px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+  }
+
+  .cover h1 {
+    font-size: 26pt;
+    font-weight: 800;
+    margin: 0 0 8px 0;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+  }
+
+  .cover .subtitle {
+    font-size: 13pt;
+    color: #93c5fd;
+    font-weight: 500;
+    margin-bottom: 18px;
+  }
+
+  .cover .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: 8.5pt;
+  }
+
+  .meta-item strong {
+    display: block;
+    color: #cbd5e1;
+    text-transform: uppercase;
+    font-size: 7.5pt;
+    letter-spacing: 0.05em;
+    margin-bottom: 2px;
+  }
+
+  .meta-item span {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  /* Headings */
+  h2 {
+    font-size: 15pt;
+    font-weight: 700;
+    color: #0f172a;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin-top: 26px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    page-break-after: avoid;
+  }
+
+  .step-badge {
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 9pt;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 20px;
+    margin-right: 8px;
+    display: inline-block;
+  }
+
+  h3 {
+    font-size: 11.5pt;
+    font-weight: 600;
+    color: #1e293b;
+    margin-top: 16px;
+    margin-bottom: 8px;
+    page-break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 10px 0;
+  }
+
+  /* Code Blocks */
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 8.2pt;
+    padding: 12px 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 8px 0 14px 0;
+    border: 1px solid #1e293b;
+    line-height: 1.45;
+    page-break-inside: avoid;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1.5px 5px;
+    border-radius: 4px;
+    font-size: 8.5pt;
+    border: 1px solid #e2e8f0;
+  }
+
+  pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    border: none;
+    font-size: inherit;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 16px 0;
+    font-size: 8.8pt;
+    page-break-inside: avoid;
+  }
+
+  th {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+    text-transform: uppercase;
+    font-size: 7.5pt;
+    letter-spacing: 0.05em;
+  }
+
+  td {
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) td {
+    background-color: #fafbfc;
+  }
+
+  /* Callouts */
+  .callout {
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin: 12px 0;
+    border-left: 4px solid #3b82f6;
+    background: #eff6ff;
+    font-size: 9pt;
+    page-break-inside: avoid;
+  }
+
+  .callout-success {
+    border-left-color: #10b981;
+    background: #ecfdf5;
+  }
+
+  .callout-warning {
+    border-left-color: #f59e0b;
+    background: #fffbeb;
+  }
+
+  .callout strong {
+    color: #0f172a;
+  }
+
+  /* Architecture Box */
+  .arch-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 12px 0;
+    page-break-inside: avoid;
+  }
+
+  .page-break {
+    page-break-before: always;
+  }
+
+  ul, ol {
+    margin: 0 0 12px 0;
+    padding-left: 20px;
+  }
+
+  li {
+    margin-bottom: 4px;
+  }
+
+  .status-tag {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .status-running {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  .status-completed {
+    background: #e0e7ff;
+    color: #4338ca;
+  }
+</style>
+</head>
+<body>
+
+<!-- Cover / Header -->
+<div class="cover">
+  <h1>FreeFinance</h1>
+  <div class="subtitle">Complete Kubernetes Deployment & Architecture Guide</div>
+  <div class="meta-grid">
+    <div class="meta-item">
+      <strong>Environment</strong>
+      <span>Kubernetes (Minikube)</span>
+    </div>
+    <div class="meta-item">
+      <strong>Namespace</strong>
+      <span><code>freefinance</code></span>
+    </div>
+    <div class="meta-item">
+      <strong>Application URL</strong>
+      <span><code>http://192.168.49.2:30080</code></span>
+    </div>
+    <div class="meta-item">
+      <strong>Target Status</strong>
+      <span>All 5 Pods Active (100%)</span>
+    </div>
+  </div>
+</div>
+
+<h2>1. Executive Summary & Architecture Overview</h2>
+<p>
+  FreeFinance is an institutional-grade, multi-tier financial trading and analytics application. The platform has been fully transitioned from local host/Docker processes into a containerized, self-healing microservice architecture running inside a dedicated Kubernetes namespace.
+</p>
+
+<div class="arch-box">
+  <div style="font-weight:700; color:#0f172a; margin-bottom:8px; font-size:9.5pt;">Application Traffic & Service Topology:</div>
+  <pre><code>[ Browser Client (Desktop / Mobile) ]
+                  │
+                  ▼ HTTP / WebSockets (Port 30080)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       Kubernetes NodePort: 30080                            │
+│                       Service: frontend (Port 80)                           │
+│                                                                             │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │                    Frontend Pod (Nginx Reverse Proxy)                 │  │
+│  │  • Serves React SPA Production Build (index.html, static assets)      │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+│           │                                       │                         │
+│           │ location ^~ /api/v1/                  │ location /api/          │
+│           │ location ^~ /ws/                      │ location ~ ^/(account|  │
+│           ▼ (REST Quotes & WS Ticks)              │   stock|trader|order)/  │
+│  ┌──────────────────────────────┐                 ▼ (Django REST & Auth)    │
+│  │     dummy-exchange:8080      │        ┌──────────────────────────────┐   │
+│  │  • FastAPI / Uvicorn         │        │         backend:8000         │   │
+│  │  • NSE/BSE Market Simulator  │        │  • Django 4.x + Gunicorn     │   │
+│  │  • 1-Sec Tick Broadcaster    │        │  • SimpleJWT Authentication  │   │
+│  └──────────────────────────────┘        └──────────────────────────────┘   │
+│                                                   │            │            │
+│                                                   ▼            ▼            │
+│                                          ┌──────────────┐ ┌──────────────┐  │
+│                                          │postgres:5432 │ │  redis:6379  │  │
+│                                          │ PostgreSQL   │ │ Redis Cache  │  │
+│                                          │ 15-Alpine    │ │ & Celery Brk │  │
+│                                          └──────────────┘ └──────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre>
+</div>
+
+<h3>Deployed Components & Service Registry</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Component</th>
+      <th>Workload Type</th>
+      <th>Container Image</th>
+      <th>Kubernetes Service</th>
+      <th>Internal Address</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Frontend & Proxy</strong></td>
+      <td>Deployment (1 replica)</td>
+      <td><code>freefinance-frontend:latest</code></td>
+      <td><code>frontend</code> (NodePort)</td>
+      <td><code>frontend:80</code> (Port 30080)</td>
+      <td><span class="status-tag status-running">Running</span></td>
+    </tr>
+    <tr>
+      <td><strong>Dummy Exchange</strong></td>
+      <td>Deployment (1 replica)</td>
+      <td><code>freefinance-dummy-exchange:latest</code></td>
+      <td><code>dummy-exchange</code> (ClusterIP)</td>
+      <td><code>dummy-exchange:8080</code></td>
+      <td><span class="status-tag status-running">Running</span></td>
+    </tr>
+    <tr>
+      <td><strong>Django Backend</strong></td>
+      <td>Deployment (1 replica)</td>
+      <td><code>freefinance-backend:latest</code></td>
+      <td><code>backend</code> (ClusterIP)</td>
+      <td><code>backend:8000</code></td>
+      <td><span class="status-tag status-running">Running</span></td>
+    </tr>
+    <tr>
+      <td><strong>Database</strong></td>
+      <td>Deployment + PVC</td>
+      <td><code>postgres:15-alpine</code></td>
+      <td><code>postgres</code> (ClusterIP)</td>
+      <td><code>postgres:5432</code></td>
+      <td><span class="status-tag status-running">Running</span></td>
+    </tr>
+    <tr>
+      <td><strong>Cache & Broker</strong></td>
+      <td>Deployment</td>
+      <td><code>redis:7-alpine</code></td>
+      <td><code>redis</code> (ClusterIP)</td>
+      <td><code>redis:6379</code></td>
+      <td><span class="status-tag status-running">Running</span></td>
+    </tr>
+    <tr>
+      <td><strong>DB Migration</strong></td>
+      <td>Job (Run to completion)</td>
+      <td><code>freefinance-backend:latest</code></td>
+      <td>—</td>
+      <td>—</td>
+      <td><span class="status-tag status-completed">Completed</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<h2><span class="step-badge">Step 1</span> Prerequisites & Codebase URL Hardcoding Remediation</h2>
+<p>
+  Prior to containerization, services relied on host-specific <code>localhost:8000</code> and <code>localhost:8080</code> addresses. Inside a containerized Kubernetes Pod, <code>localhost</code> refers exclusively to the pod's local loopback network interface, breaking inter-pod communication.
+</p>
+
+<h3>1.1 Backend Configuration Fixes (<code>back/settings.py</code>)</h3>
+<ul>
+  <li><strong>Celery Redis Broker</strong>: Changed hardcoded <code>redis://localhost:6379/0</code> to dynamic environment variable:
+    <pre><code>CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://redis:6379/0')</code></pre>
+  </li>
+  <li><strong>Debug Flag & Secrets</strong>: Forced explicit production mode <code>DJANGO_DEBUG=False</code> and injected <code>SECRET_KEY</code> from Kubernetes Secrets.</li>
+</ul>
+
+<h3>1.2 Frontend URL Decoupling (Same-Origin Strategy)</h3>
+<p>
+  Instead of hardcoding backend IP addresses in the compiled React bundle, the frontend was refactored to use <strong>relative same-origin paths</strong>. Traffic hits the frontend Nginx web server, which seamlessly reverse-proxies requests based on URL prefix.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>File</th>
+      <th>Original Value</th>
+      <th>Remediated Value</th>
+      <th>Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>frontend/src/utils/useAxios.js</code></td>
+      <td><code>http://localhost:8000/</code></td>
+      <td><code>/</code></td>
+      <td>All authenticated API calls proxy through Nginx</td>
+    </tr>
+    <tr>
+      <td><code>frontend/src/server.js</code></td>
+      <td><code>http://localhost:8000/</code></td>
+      <td><code>/</code></td>
+      <td>Central base URL configuration</td>
+    </tr>
+    <tr>
+      <td><code>frontend/src/context/AuthContext.js</code></td>
+      <td><code>http://localhost:8000/api/token/</code></td>
+      <td><code>/api/token/</code></td>
+      <td>JWT Login requests routed through Nginx</td>
+    </tr>
+    <tr>
+      <td><code>frontend/src/context/LiveMarketContext.jsx</code></td>
+      <td><code>ws://${host}:8080/ws/ticks</code></td>
+      <td><code>${protocol}//${window.location.host}/ws/ticks</code></td>
+      <td>Dynamic WebSocket handshake protocol & host</td>
+    </tr>
+    <tr>
+      <td><code>frontend/src/context/LiveMarketContext.jsx</code></td>
+      <td><code>http://${host}:8080/api/v1/market/quotes</code></td>
+      <td><code>/api/v1/market/quotes</code></td>
+      <td>Relative polling endpoint for live quotes</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout callout-success">
+  <strong>Key Architectural Win:</strong> Eliminating hardcoded hosts means the frontend container is 100% environment-agnostic. The exact same image runs seamlessly on local Minikube, staging clusters, or production EKS/GKE without recompilation.
+</div>
+
+<h2><span class="step-badge">Step 2</span> Deploying Infrastructure (PostgreSQL & Redis)</h2>
+<p>
+  Created <code>k8s/infrastructure.yaml</code> encapsulating the namespace, credentials, persistent storage, and database engines.
+</p>
+
+<h3>2.1 Applied Manifest</h3>
+<pre><code># Apply namespace, secrets, PVC, PostgreSQL, and Redis
+kubectl apply -f k8s/infrastructure.yaml
+
+# Create application secret for Django
+kubectl create secret generic freefinance-app-secret \
+  --namespace freefinance \
+  --from-literal=DJANGO_SECRET_KEY="k8s-prod-django-secure-secret-key-$(openssl rand -hex 16)"</code></pre>
+
+<h3>2.2 Persistent Storage & Probes</h3>
+<ul>
+  <li>PostgreSQL data is bound to a <code>PersistentVolumeClaim</code> (<code>postgres-pvc</code>, 2Gi) ensuring data survives pod restarts.</li>
+  <li>Configured native readiness probe: <code>pg_isready -U freefinance_user -d freefinance_db</code>.</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2><span class="step-badge">Step 3</span> Django Backend & Database Migration Job</h2>
+
+<h3>3.1 Building the Backend Image</h3>
+<p>The backend image incorporates Django, Gunicorn, PostgreSQL client, Celery, and machine learning/RAG packages.</p>
+<pre><code># Build backend image directly inside Minikube's Docker runtime
+minikube image build -t freefinance-backend:latest -f Dockerfile .</code></pre>
+
+<h3>3.2 Running the Schema Migration Job (<code>k8s/backend-migration.yaml</code>)</h3>
+<p>
+  Before starting Gunicorn workers, a Kubernetes <code>Job</code> ran to completion to ensure database tables, constraints, and indexes were applied:
+</p>
+<pre><code>apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backend-migration
+  namespace: freefinance
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migration
+          image: freefinance-backend:latest
+          command: ["python", "manage.py", "migrate", "--noinput"]
+          envFrom:
+            - secretRef:
+                name: freefinance-db-secret</code></pre>
+
+<h3>3.3 Deploying Backend Deployment & Service (<code>k8s/backend.yaml</code>)</h3>
+<ul>
+  <li><strong>Server</strong>: 3 Gunicorn workers running on port 8000.</li>
+  <li><strong>Database Target</strong>: <code>DB_HOST="postgres"</code>, <code>DB_PORT="5432"</code>.</li>
+  <li><strong>Cache Target</strong>: <code>REDIS_URL="redis://redis:6379/1"</code>.</li>
+  <li><strong>Service</strong>: ClusterIP exposing port <code>8000</code> to the cluster.</li>
+</ul>
+
+<h2><span class="step-badge">Step 4</span> Dummy Exchange Microservice Deployment</h2>
+<p>
+  The Dummy Exchange is a high-performance market simulator built with FastAPI. It streams real-time prices for top NSE/BSE equities (RELIANCE, TCS, HDFCBANK, INFY, ICICIBANK, AAPL, MSFT, NVDA, TSLA, JPM) via WebSockets and REST.
+</p>
+
+<h3>4.1 Building & Deploying (<code>k8s/dummy-exchange.yaml</code>)</h3>
+<pre><code># 1. Build image in Minikube
+cd dummy_exchange && minikube image build -t freefinance-dummy-exchange:latest -f Dockerfile .
+
+# 2. Deploy Exchange Deployment & Service
+kubectl apply -f k8s/dummy-exchange.yaml
+
+# 3. Verify Rollout
+kubectl rollout status deployment/dummy-exchange -n freefinance</code></pre>
+
+<h3>4.2 Health & Capabilities</h3>
+<ul>
+  <li>Liveness and readiness probes check <code>http://dummy-exchange:8080/health</code>.</li>
+  <li>FastAPI <code>lifespan</code> background task broadcasts real-time ticks every 1.0 second over WebSockets at <code>/ws/ticks</code>.</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2><span class="step-badge">Step 5</span> Frontend & Nginx Reverse Proxy Architecture</h2>
+<p>
+  The React frontend uses a two-stage Docker build: Stage 1 compiles the optimized production bundle with Node.js 18; Stage 2 injects the static assets into a lightweight Alpine Nginx server configured as the cluster reverse proxy.
+</p>
+
+<h3>5.1 Production Nginx Configuration (<code>frontend/nginx.conf</code>)</h3>
+<p>Route precedence is strictly enforced so market data and WebSocket traffic do not collide with Django API calls:</p>
+
+<pre><code>server {
+    listen 80;
+    server_name localhost;
+
+    # 1. React Web App & Static Assets
+    location / {
+        root /usr/share/nginx/html;
+        index index.html index.htm;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 2. Dummy Exchange REST Market Data (High Precedence)
+    location ^~ /api/v1/ {
+        proxy_pass http://dummy-exchange:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # 3. Dummy Exchange Live WebSocket Feed
+    location ^~ /ws/ {
+        proxy_pass http://dummy-exchange:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "Upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 86400s;
+    }
+
+    # 4. Django Authentication & SimpleJWT Endpoints
+    location /api/ {
+        proxy_pass http://backend:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # 5. Django REST Endpoints & Media
+    location ~ ^/(account|trader|stock|relationship|rag|category|watchlist|order|design|paytm|admin|images)/ {
+        proxy_pass http://backend:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}</code></pre>
+
+<h3>5.2 Deploying Frontend (<code>k8s/frontend.yaml</code>)</h3>
+<pre><code># Build and apply frontend
+cd frontend && minikube image build -t freefinance-frontend:latest -f Dockerfile .
+kubectl apply -f k8s/frontend.yaml</code></pre>
+
+<div class="callout">
+  <strong>NodePort Exposure:</strong> The frontend service is exposed on NodePort <code>30080</code>. This binds directly to the Minikube virtual IP (<code>192.168.49.2:30080</code>), enabling direct web browser access from your host machine without requiring external ingress controllers.
+</div>
+
+<div class="page-break"></div>
+
+<h2><span class="step-badge">Step 6</span> Database Seeding & Mock Data Initialization</h2>
+<p>
+  Once migrations completed, the database was populated with stock instruments, categories, professional traders, and relationship portfolios using <code>seed_all.py</code> executed within the active backend pod:
+</p>
+
+<pre><code>kubectl exec -n freefinance deployment/backend -- python back/seed_all.py</code></pre>
+
+<h3>Pre-seeded Login Credentials</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Username</th>
+      <th>Password</th>
+      <th>Account Role</th>
+      <th>Location</th>
+      <th>Initial Balance</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>alex_quant</code></td>
+      <td><code>password123</code></td>
+      <td>Pro Trader</td>
+      <td>New York, USA</td>
+      <td>$150,000</td>
+    </tr>
+    <tr>
+      <td><code>sarah_cap</code></td>
+      <td><code>password123</code></td>
+      <td>Pro Trader</td>
+      <td>London, UK</td>
+      <td>$220,000</td>
+    </tr>
+    <tr>
+      <td><code>vikram_invest</code></td>
+      <td><code>password123</code></td>
+      <td>Pro Trader</td>
+      <td>Mumbai, India</td>
+      <td>₹95,000</td>
+    </tr>
+    <tr>
+      <td><code>Rahul Sharma</code></td>
+      <td><code>password123</code></td>
+      <td>Pro Trader</td>
+      <td>Mumbai, India</td>
+      <td>₹75,000</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2><span class="step-badge">Step 7</span> Comprehensive Verification & Testing Log</h2>
+
+<p>Every network layer and microservice was rigorously validated using automated requests:</p>
+
+<h3>7.1 React SPA Delivery</h3>
+<pre><code>$ curl -I http://192.168.49.2:30080/
+HTTP/1.1 200 OK
+Server: nginx/1.31.8
+Content-Type: text/html
+Content-Length: 1396</code></pre>
+
+<h3>7.2 Exchange Market Data via Nginx</h3>
+<pre><code>$ curl -s http://192.168.49.2:30080/api/v1/market/quotes | head -c 250
+{"exchange":"NSE","server_time":"2026-11-10T09:49:31Z","total_count":10,"quotes":[{"symbol":"RELIANCE","last_price":3044.28,"change":94.28,"p_change":3.2,"open":2944.02,"high":3081.33,"low":2941.62,"close":2950.0,"volume":619700}...]}</code></pre>
+
+<h3>7.3 Real-Time WebSocket Streaming</h3>
+<pre><code>$ curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" \
+       -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+       -H "Sec-WebSocket-Version: 13" \
+       http://192.168.49.2:30080/ws/ticks
+
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: upgrade
+
+{"type": "CONNECTION_ESTABLISHED", "message": "Connected to Dummy Exchange Market Data Stream"}
+{"type": "TICK_BROADCAST", "exchange": "NSE", "ticks": [{"symbol": "RELIANCE", "ltp": 3053.74}, ...]}</code></pre>
+
+<h3>7.4 JWT Authentication through Proxy</h3>
+<pre><code>$ curl -s -X POST http://192.168.49.2:30080/api/token/ \
+       -H "Content-Type: application/json" \
+       -d '{"username": "alex_quant", "password": "password123"}'
+
+{"refresh":"eyJhbGciOiJIUzI1Ni...","access":"eyJhbGciOiJIUzI1Ni..."}</code></pre>
+
+<div class="page-break"></div>
+
+<h2>8. Useful Operations & Troubleshooting Commands</h2>
+
+<div class="arch-box">
+  <div style="font-weight:700; color:#0f172a; margin-bottom:8px; font-size:9.5pt;">Quick Reference Runbook</div>
+
+  <p><strong>1. Inspect Cluster Health:</strong></p>
+  <pre><code>kubectl get all -n freefinance</code></pre>
+
+  <p><strong>2. View Live Logs:</strong></p>
+  <pre><code># Frontend Nginx access logs
+kubectl logs -f deployment/frontend -n freefinance
+
+# Django backend application logs
+kubectl logs -f deployment/backend -n freefinance
+
+# Dummy exchange tick generator logs
+kubectl logs -f deployment/dummy-exchange -n freefinance</code></pre>
+
+  <p><strong>3. Open Browser Application Tunnel:</strong></p>
+  <pre><code># Automatically opens the NodePort URL in your default browser
+minikube service frontend -n freefinance</code></pre>
+
+  <p><strong>4. Execute Interactive Shell Inside Backend:</strong></p>
+  <pre><code>kubectl exec -it -n freefinance deployment/backend -- python manage.py shell</code></pre>
+
+  <p><strong>5. Rebuild Frontend After UI Edits:</strong></p>
+  <pre><code>cd frontend
+minikube image build -t freefinance-frontend:latest -f Dockerfile .
+kubectl rollout restart deployment/frontend -n freefinance</code></pre>
+</div>
+
+<div class="callout callout-success">
+  <strong>Deployment Complete:</strong> All services are operating under self-healing Kubernetes supervision. The application is ready for client trading, real-time charting, and AI RAG analysis at <strong><code>http://192.168.49.2:30080</code></strong>.
+</div>
+
+<div style="margin-top: 40px; text-align: center; color: #94a3b8; font-size: 8pt; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+  FreeFinance Platform Engineering Team • Generated November 2026 • Document ID: FF-K8S-DEP-V1
+</div>
+
+</body>
+</html>

@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dummy-exchange
+  namespace: freefinance
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dummy-exchange
+  template:
+    metadata:
+      labels:
+        app: dummy-exchange
+    spec:
+      containers:
+        - name: dummy-exchange
+          image: freefinance-dummy-exchange:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: EXCHANGE_CODE
+              value: "NSE"
+            - name: EXCHANGE_PROVIDER_MODE
+              value: "REAL_NSE"
+            - name: TICK_INTERVAL_SEC
+              value: "1.0"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dummy-exchange
+  namespace: freefinance
+spec:
+  type: ClusterIP
+  selector:
+    app: dummy-exchange
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

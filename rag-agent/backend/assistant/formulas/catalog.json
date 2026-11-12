@@ -1,0 +1,15 @@
+{
+  "formulas": [
+    {
+      "id": "price-to-earnings",
+      "name": "Price-to-earnings (P/E) ratio",
+      "aliases": ["p/e", "pe ratio", "price to earnings", "price-to-earnings"],
+      "expression": "share_price / earnings_per_share",
+      "definition": "The P/E ratio compares a share price with earnings per share (EPS) for a stated period. It is calculated as share price divided by EPS.",
+      "inputs": ["share_price", "earnings_per_share"],
+      "constraints": {"share_price": "non_negative", "earnings_per_share": "positive"},
+      "display": "share price ÷ earnings per share",
+      "interpretation": "A calculation from values supplied by the user; not a market quote or recommendation."
+    }
+  ]
+}

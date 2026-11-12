@@ -1,0 +1,49 @@
+"""
+Query Decision Router for Screener RAG Agent.
+Intelligently classifies incoming queries to decide between:
+1. Structured Database / Calculative SQL Engine
+2. Vector Embedding Search over Annual Reports
+3. Hybrid (Combining both Structured Metrics + Qualitative Text)
+"""
+import re
+from typing import Tuple
+
+QUANTITATIVE_PATTERNS = re.compile(
+    r"\b(?:revenue|sales|operating profit|opm|ebitda|net profit|eps|margin|p/e|pe ratio|"
+    r"roce|roe|debt|borrowing|borrowings|reserves|balance sheet|quarterly results|results|"
+    r"financials|last \d+ (?:months?|quarters?|years?)|6 month|growth|cagr|divided by|"
+    r"calculate|compare quarterly|numbers|figures|tabular)\b",
+    re.I
+)
+
+QUALITATIVE_PATTERNS = re.compile(
+    r"\b(?:annual report|report|capex|capital expenditure|strategy|strategic|expansion|"
+    r"green energy|hydrogen|solar|5g|jio|wholesale|sme|digital banking|risk|risks|threat|"
+    r"governance|management|commentary|chairman|message|vision|future plans|outlook|"
+    r"esg|sustainability|why|reason|guidance)\b",
+    re.I
+)
+
+
+class QueryDecisionRouter:
+    @classmethod
+    def classify(cls, query: str) -> str:
+        """
+        Returns one of:
+        - 'QUANTITATIVE_SQL': Needs structured DB metrics & deterministic calculations
+        - 'QUALITATIVE_VECTOR': Needs vector embedding search over PDF Annual Reports
+        - 'HYBRID': Benefits from both structured metrics and qualitative narrative
+        - 'GENERAL': Standard platform context (portfolio, traders, live stock quotes)
+        """
+        q = query.strip()
+        is_quant = bool(QUANTITATIVE_PATTERNS.search(q))
+        is_qual = bool(QUALITATIVE_PATTERNS.search(q))
+
+        if is_quant and is_qual:
+            return "HYBRID"
+        elif is_quant:
+            return "QUANTITATIVE_SQL"
+        elif is_qual:
+            return "QUALITATIVE_VECTOR"
+        else:
+            return "GENERAL"

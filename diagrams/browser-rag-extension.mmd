@@ -1,0 +1,40 @@
+flowchart LR
+    User[User]
+    subgraph Browser[Chrome extension]
+        Panel[React side panel<br/>Quick and Research]
+        Lists[Assistant watchlists<br/>extension local storage]
+        Page[Current website]
+        Consent[User selects<br/>Analyze this page]
+        Panel <--> Lists
+        Page --> Consent --> Panel
+    end
+    subgraph Backend[Standalone RAG service :8010]
+        API[Django REST API<br/>POST /api/assistant/chat/]
+        Resolver[Mode and stock resolver]
+        Quick[Keyword retrieval<br/>curated guide]
+        Search[Google News RSS headlines]
+        Calc[User-input P/E arithmetic]
+        Answer[Response, citations<br/>and limitations]
+        API --> Resolver
+        Resolver --> Quick
+        Resolver --> Search
+        Resolver --> Calc
+        Quick --> Answer
+        Search --> Answer
+        Calc --> Answer
+    end
+    subgraph Sources[Current prototype sources]
+        News[Google News RSS]
+        Guide[Assistant-owned static finance guide]
+        PageText[User-selected visible page text]
+    end
+    User --> Panel
+    Panel <-->|Question, mode, symbols,<br/>approved excerpt only| API
+    Search --> News
+    Quick --> Guide
+    Consent --> PageText
+    PageText --> API
+    subgraph Excluded[Excluded from assistant evidence]
+        Finance[FreeFinance accounts, portfolio,<br/>trading data, and dummy exchange]
+    end
+    Finance -. never queried .-x API

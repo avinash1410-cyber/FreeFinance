@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "FreeFinance Document Assistant",
+  "version": "0.1.0",
+  "description": "A floating browser assistant that answers from approved company and investor education PDFs.",
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*",
+    "http://localhost:8010/*",
+    "http://127.0.0.1:8010/*"
+  ],
+  "content_scripts": [{
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }],
+  "web_accessible_resources": [{
+    "resources": ["index.html", "assets/*"],
+    "matches": ["http://*/*", "https://*/*"]
+  }],
+  "action": { "default_title": "FreeFinance Document Assistant" }
+}
