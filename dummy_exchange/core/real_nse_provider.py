@@ -33,7 +33,7 @@ class RealNSEProvider(BaseExchangeProvider):
         self._quote_cache_time: Dict[str, float] = {}
         self._candle_cache: Dict[str, List[Candle]] = {}
         self._candle_cache_time: Dict[str, float] = {}
-        self.cache_ttl = 3.0  # 3 seconds cache for live streaming quotes
+        self.cache_ttl = 8.0  # 8 seconds re-anchor cache for live NSE streaming quotes
 
         # Connection pooling session for low-latency HTTP keep-alive
         self.session = requests.Session()
@@ -223,6 +223,55 @@ class RealNSEProvider(BaseExchangeProvider):
                 timestamp=datetime.now(timezone.utc).isoformat()
             )
         return None
+
+    def tick_all(self):
+        """Micro-tick generator simulating live NSE order book & trade ticks anchored to real market prices."""
+        for sym, sec in self.securities.items():
+            if sym not in self._quote_cache:
+                continue
+            cached = self._quote_cache[sym]
+            # 80% chance of micro-tick per second
+            if random.random() < 0.80:
+                # NSE standard tick size is 0.05
+                tick_direction = random.choice([-0.05, 0.05, -0.10, 0.10, -0.05, 0.05, 0.0])
+                new_ltp = round(cached.last_price + tick_direction, 2)
+                low_bound = cached.low if cached.low else cached.close * 0.9
+                high_bound = cached.high if cached.high else cached.close * 1.1
+                new_ltp = max(low_bound, min(high_bound, new_ltp))
+
+                prev_close = cached.close if cached.close else new_ltp
+                new_change = round(new_ltp - prev_close, 2)
+                new_p_change = round((new_change / prev_close) * 100, 2) if prev_close else 0.0
+
+                new_high = max(cached.high, new_ltp)
+                new_low = min(cached.low, new_ltp)
+                new_vol = cached.volume + random.randint(25, 450)
+
+                updated_quote = MarketQuote(
+                    symbol=cached.symbol,
+                    exchange=cached.exchange,
+                    last_price=new_ltp,
+                    change=new_change,
+                    p_change=new_p_change,
+                    open=cached.open,
+                    high=new_high,
+                    low=new_low,
+                    close=cached.close,
+                    volume=new_vol,
+                    turnover=round(new_vol * new_ltp, 2),
+                    vwap=cached.vwap,
+                    last_trade_time=datetime.now(timezone.utc).isoformat(),
+                    upper_circuit=cached.upper_circuit,
+                    lower_circuit=cached.lower_circuit,
+                    yearly_high=cached.yearly_high,
+                    yearly_low=cached.yearly_low,
+                    timestamp=datetime.now(timezone.utc).isoformat()
+                )
+                self._quote_cache[sym] = updated_quote
+                sec.last_price = new_ltp
+                sec.high_price = new_high
+                sec.low_price = new_low
+                sec.volume = new_vol
 
     def get_all_quotes(self) -> List[MarketQuote]:
         symbols = list(self.securities.keys())

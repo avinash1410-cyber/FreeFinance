@@ -20,7 +20,9 @@ async def background_tick_broadcaster():
     """Continuously updates market ticks and broadcasts to WebSocket subscribers."""
     while True:
         try:
-            if hasattr(exchange_provider, 'simulator'):
+            if hasattr(exchange_provider, 'tick_all'):
+                exchange_provider.tick_all()
+            elif hasattr(exchange_provider, 'simulator'):
                 exchange_provider.simulator.tick_all()
             quotes = exchange_provider.get_all_quotes()
             # Broadcast top quote tick summary

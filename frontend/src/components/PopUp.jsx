@@ -11,11 +11,28 @@ import FlashOnIcon from '@mui/icons-material/FlashOn';
 import LaunchIcon from '@mui/icons-material/Launch';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import BookmarkBorderOutlinedIcon from '@mui/icons-material/BookmarkBorderOutlined';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: scale(0.97) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
+`;
+
+const pulseGreen = keyframes`
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+  50% { transform: scale(1.02); box-shadow: 0 0 14px 2px rgba(16, 185, 129, 0.8); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+`;
+
+const pulseRed = keyframes`
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  50% { transform: scale(1.02); box-shadow: 0 0 14px 2px rgba(239, 68, 68, 0.8); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+`;
+
+const radarPulse = keyframes`
+  0% { transform: scale(0.95); opacity: 0.8; }
+  50% { transform: scale(1.3); opacity: 0.3; }
+  100% { transform: scale(0.95); opacity: 0.8; }
 `;
 
 const Overlay = styled.div`
@@ -87,8 +104,15 @@ const PriceRow = styled.div`
 `;
 
 const LivePrice = styled.span`
-  color: #f1f5f9;
-  font-weight: 700;
+  color: ${({ isUp }) => (isUp ? '#34d399' : '#f87171')};
+  font-weight: 800;
+  transition: all 0.2s ease;
+  animation: ${({ flash }) =>
+    flash === 'up'
+      ? css`${pulseGreen} 0.5s ease-out`
+      : flash === 'down'
+      ? css`${pulseRed} 0.5s ease-out`
+      : 'none'};
 `;
 
 const ChangePill = styled.span`
@@ -236,7 +260,7 @@ const StyledInput = styled.input`
 
 const MarketInputBox = styled.div`
   width: 100%;
-  padding: 10px 13px;
+  padding: 6px 10px;
   background: #0f172a;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
@@ -244,22 +268,74 @@ const MarketInputBox = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 44px;
+  min-height: 44px;
+  transition: border-color 0.2s ease;
+`;
+
+const MarketLeft = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 
   .at-market {
     color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+  }
+`;
+
+const LiveRadar = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: ${({ isUp }) => (isUp ? '#10b981' : '#ef4444')};
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: ${({ isUp }) => (isUp ? '#10b981' : '#ef4444')};
+    box-shadow: 0 0 6px ${({ isUp }) => (isUp ? '#10b981' : '#ef4444')};
+    animation: ${radarPulse} 1.5s infinite ease-in-out;
+  }
+`;
+
+const MarketBadge = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  background: ${({ isUp }) =>
+    isUp ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)'};
+  border: 1px solid
+    ${({ isUp }) =>
+      isUp ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'};
+
+  animation: ${({ flash }) =>
+    flash === 'up'
+      ? css`${pulseGreen} 0.5s ease-out`
+      : flash === 'down'
+      ? css`${pulseRed} 0.5s ease-out`
+      : 'none'};
+
+  .price {
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 800;
+    color: ${({ isUp }) => (isUp ? '#34d399' : '#f87171')};
+    line-height: 1.1;
   }
 
-  .live-tag {
-    background: rgba(16, 185, 129, 0.15);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    padding: 2px 7px;
-    border-radius: 6px;
-    font-size: 11px;
+  .change {
+    font-size: 10px;
     font-weight: 700;
+    color: ${({ isUp }) => (isUp ? '#10b981' : '#ef4444')};
+    margin-top: 1px;
   }
 `;
 
@@ -400,7 +476,7 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
 
   const api = useAxios();
   const { showToast } = useToast();
-  const { getLiveQuote } = useContext(LiveMarketContext) || {};
+  const { getLiveQuote, ticks } = useContext(LiveMarketContext) || {};
   const { isDematVerified, dematFunds, connectSandbox, connectLiveUpstox } = useDematVerification();
 
   // Reset side when opened
@@ -429,16 +505,21 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
 
   if (!open) return null;
 
-  // Metadata & Live Pricing
+  // Metadata & Live Pricing: Directly bound to real-time ticks
   const meta = getStockMeta(stockData?.name || (typeof stockId === 'string' ? stockId : ''));
-  const liveQuote = getLiveQuote ? getLiveQuote(stockData?.name || meta.symbol, stockData?.price || 0) : null;
-  const currentMarketPrice = liveQuote?.price || stockData?.price || 0;
-  const pChange = liveQuote?.p_change !== undefined ? liveQuote.p_change : (stockData?.p_change || 0);
+  const sym = meta.symbol;
+  const currentTick = (ticks && ticks[sym]) || null;
+  const liveQuote = getLiveQuote ? getLiveQuote(stockData?.name || sym, stockData?.price || 0) : null;
+
+  const currentMarketPrice = currentTick?.ltp ?? (liveQuote?.price || stockData?.price || 0);
+  const dayChange = currentTick?.change !== undefined ? currentTick.change : (liveQuote?.change ?? (stockData?.change || 0));
+  const pChange = currentTick?.p_change !== undefined ? currentTick.p_change : (liveQuote?.p_change ?? (stockData?.p_change || 0));
   const isUp = pChange >= 0;
+  const flash = currentTick?.flash || liveQuote?.flash;
 
   // Valuation Calculation:
-  // When Market, price is current live market price
-  // When Limit, price is custom user entered limit price (or pre-filled with live market price)
+  // When Market, price is current live market price (updates in real-time with tick feed)
+  // When Limit, price is custom user entered limit price
   const effectivePrice = orderType === 'MARKET' ? currentMarketPrice : (parseFloat(limitPrice) || 0);
   const numericQty = parseFloat(quantity) || 0;
   const estimatedTotal = (numericQty * effectivePrice).toFixed(2);
@@ -522,7 +603,7 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
               <CompanyName title={meta.name}>{meta.name}</CompanyName>
               <PriceRow>
                 <span>{meta.code}</span>
-                <LivePrice>
+                <LivePrice isUp={isUp} flash={flash}>
                   ₹{Number(currentMarketPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </LivePrice>
                 <ChangePill isUp={isUp}>
@@ -665,7 +746,7 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
                         onClick={() => {
                           setOrderType('LIMIT');
                           if (!limitPrice && currentMarketPrice) {
-                            setLimitPrice(currentMarketPrice.toFixed(2));
+                            setLimitPrice(Number(currentMarketPrice).toFixed(2));
                           }
                         }}
                       >
@@ -676,18 +757,29 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
 
                   {orderType === 'MARKET' ? (
                     <MarketInputBox>
-                      <span className="at-market">At market</span>
+                      <MarketLeft>
+                        <span className="at-market">At market</span>
+                        <LiveRadar isUp={isUp}>
+                          <span className="dot" />
+                          <span>LIVE TICK</span>
+                        </LiveRadar>
+                      </MarketLeft>
                       {currentMarketPrice > 0 && (
-                        <span className="live-tag">
-                          ₹{currentMarketPrice.toFixed(2)}
-                        </span>
+                        <MarketBadge isUp={isUp} flash={flash}>
+                          <span className="price">
+                            ₹{Number(currentMarketPrice).toFixed(2)}
+                          </span>
+                          <span className="change">
+                            {dayChange >= 0 ? '+' : ''}{Number(dayChange).toFixed(2)} ({pChange >= 0 ? '+' : ''}{Number(pChange).toFixed(2)}%)
+                          </span>
+                        </MarketBadge>
                       )}
                     </MarketInputBox>
                   ) : (
                     <StyledInput
                       type="number"
                       step="0.05"
-                      placeholder={currentMarketPrice ? currentMarketPrice.toFixed(2) : '0.00'}
+                      placeholder={currentMarketPrice ? Number(currentMarketPrice).toFixed(2) : '0.00'}
                       value={limitPrice}
                       onChange={(e) => setLimitPrice(e.target.value)}
                     />
