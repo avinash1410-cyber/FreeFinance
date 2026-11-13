@@ -19,7 +19,7 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'back.settings')
 try:
     import django
     django.setup()
-    from stock.models import Stock, StockFinancialStatement
+    from stock.models import Stock, StockFinancialStatement, StockAnnualReportChunk
     DJANGO_AVAILABLE = True
 except Exception as e:
     DJANGO_AVAILABLE = False
@@ -440,27 +440,65 @@ def ingest_vector_documents():
     for term, freq in df.items():
         idf_weights[term] = math.log((doc_count - freq + 0.5) / (freq + 0.5) + 1.0)
 
-    # 4. Compute Vector Embeddings
-    print("  ✓ Computing 256-dimensional vector embeddings...")
-    vectors = []
-    for c in all_chunks:
-        v = embedder.embed_text(c["text"], idf_weights)
-        vectors.append(v)
+    # 4. Compute 384-dimensional Dense Neural Embeddings with fastembed (all-MiniLM-L6-v2)
+    print("  ✓ Computing 384-dimensional dense neural embeddings (sentence-transformers/all-MiniLM-L6-v2)...")
+    from fastembed import TextEmbedding
+    model = TextEmbedding(model_name="sentence-transformers/all-MiniLM-L6-v2")
+    texts = [c["text"] for c in all_chunks]
+    dense_embeddings = list(model.embed(texts))
+    dense_vectors = [emb.tolist() if hasattr(emb, "tolist") else list(emb) for emb in dense_embeddings]
 
-    # 5. Save to vector_index.json
+    # 5. Ingest into PostgreSQL StockAnnualReportChunk with pgvector (HNSW Index)
+    if DJANGO_AVAILABLE:
+        print("  ✓ Ingesting into PostgreSQL using pgvector (HNSW Index)...")
+        pg_created = 0
+        pg_updated = 0
+        for chunk_meta, emb_vec in zip(all_chunks, dense_vectors):
+            sym = chunk_meta.get("symbol") or ""
+            stock_obj = Stock.objects.filter(name__icontains=f"({sym})").first() if sym else None
+            slug = chunk_meta.get("company_slug") or "general"
+            pg_title = chunk_meta.get("title") or chunk_meta.get("citation") or "Regulatory Disclosure"
+            comp_name = chunk_meta.get("company_name") or chunk_meta.get("title") or "SEBI / Regulatory Disclosures"
+            cite = chunk_meta.get("citation") or f"[{comp_name}, Page {chunk_meta.get('page', 1)}]"
+
+            fy = chunk_meta.get("fiscal_year") or "FY25"
+
+            obj, created = StockAnnualReportChunk.objects.update_or_create(
+                company_slug=slug,
+                page=chunk_meta.get("page", 1),
+                title=pg_title,
+                defaults={
+                    "stock": stock_obj,
+                    "company_name": comp_name,
+                    "symbol": sym,
+                    "fiscal_year": fy,
+                    "text": chunk_meta.get("text", ""),
+                    "url": chunk_meta.get("url", ""),
+                    "citation": cite,
+                    "embedding": emb_vec,
+                }
+            )
+            if created:
+                pg_created += 1
+            else:
+                pg_updated += 1
+        print(f"  ✓ pgvector complete: {pg_created} created, {pg_updated} updated in PostgreSQL table 'stock_stockannualreportchunk'.")
+
+    # 6. Save dense embeddings to vector_index.json for file redundancy
     output_data = {
-        "version": "2.0-screener-hybrid",
-        "dim": 256,
-        "idf_weights": idf_weights,
+        "version": "3.0-all-MiniLM-L6-v2-pgvector",
+        "dim": 384,
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
         "chunks": all_chunks,
-        "vectors": vectors
+        "vectors": dense_vectors
     }
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     with open(VECTOR_INDEX_FILE, "w", encoding="utf-8") as f:
         json.dump(output_data, f, indent=2)
 
-    print(f"\n[Vector Complete] Successfully wrote {len(all_chunks)} chunks and vectors to:")
+    print(f"\n[Vector Complete] Successfully wrote {len(all_chunks)} dense chunks and vectors to:")
+    print(f"  --> PostgreSQL 'stock_stockannualreportchunk' via pgvector")
     print(f"  --> {VECTOR_INDEX_FILE}")
 
 

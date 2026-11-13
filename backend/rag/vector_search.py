@@ -1,57 +1,52 @@
 """
-In-process Vector Search Engine for FreeFinance AI Copilot.
-Loads vector embeddings of Annual Reports and performs semantic vector search.
+Dense Neural Vector Search Engine for FreeFinance AI Copilot.
+Combines:
+1. PostgreSQL pgvector native HNSW vector index with CosineDistance.
+2. FastEmbed (sentence-transformers/all-MiniLM-L6-v2, 384-dimensional dense neural embeddings).
+3. In-memory JSON fallback if database is offline.
 """
-import hashlib
 import json
+import logging
 import math
 import os
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 
+logger = logging.getLogger(__name__)
+
 TOKEN_RE = re.compile(r"[a-z0-9]+(?:'[a-z]+)?", re.I)
 VECTOR_INDEX_PATH = Path(__file__).resolve().parent / "data" / "vector_index.json"
 
 
-class VectorEmbedder:
-    def __init__(self, dim: int = 256):
-        self.dim = dim
+class DenseNeuralEmbedder:
+    _instance = None
+    _model = None
 
-    def _hash_token(self, token: str, seed: int = 0) -> Tuple[int, float]:
-        h = int(hashlib.md5(f"{seed}:{token}".encode("utf-8")).hexdigest()[:8], 16)
-        index = h % self.dim
-        sign = 1.0 if (h // self.dim) % 2 == 0 else -1.0
-        return index, sign
+    @classmethod
+    def get_model(cls):
+        if cls._model is None:
+            try:
+                from fastembed import TextEmbedding
+                cls._model = TextEmbedding(model_name="sentence-transformers/all-MiniLM-L6-v2")
+            except Exception as e:
+                logger.warning(f"[DenseEmbedder] Could not load fastembed all-MiniLM-L6-v2: {e}")
+                cls._model = None
+        return cls._model
 
-    def embed_text(self, text: str, idf_weights: Optional[Dict[str, float]] = None) -> List[float]:
-        if not text:
-            return [0.0] * self.dim
-
-        tokens = [w.lower() for w in TOKEN_RE.findall(text) if len(w) > 1]
-        if not tokens:
-            return [0.0] * self.dim
-
-        vec = [0.0] * self.dim
-        from collections import Counter
-        tf = Counter(tokens)
-        for token, count in tf.items():
-            weight = (1.0 + math.log(count))
-            if idf_weights and token in idf_weights:
-                weight *= idf_weights[token]
-
-            idx, sign = self._hash_token(token, seed=42)
-            vec[idx] += sign * weight
-
-        for i in range(len(tokens) - 1):
-            bigram = f"{tokens[i]}_{tokens[i+1]}"
-            idx, sign = self._hash_token(bigram, seed=1337)
-            vec[idx] += sign * 0.75
-
-        norm = math.sqrt(sum(x * x for x in vec))
-        if norm > 1e-9:
-            vec = [x / norm for x in vec]
-        return vec
+    @classmethod
+    def embed_query(cls, text: str) -> Optional[List[float]]:
+        model = cls.get_model()
+        if not model or not text:
+            return None
+        try:
+            embeddings = list(model.embed([text]))
+            if embeddings:
+                emb = embeddings[0]
+                return emb.tolist() if hasattr(emb, "tolist") else list(emb)
+        except Exception as e:
+            logger.error(f"[DenseEmbedder] Inference error: {e}")
+        return None
 
 
 def cosine_similarity(v1: List[float], v2: List[float]) -> float:
@@ -64,10 +59,8 @@ class AnnualReportVectorStore:
     _instance = None
 
     def __init__(self):
-        self.embedder = VectorEmbedder()
         self.chunks: List[Dict[str, Any]] = []
         self.vectors: List[List[float]] = []
-        self.idf_weights: Dict[str, float] = {}
 
     @classmethod
     def get_instance(cls) -> "AnnualReportVectorStore":
@@ -81,40 +74,76 @@ class AnnualReportVectorStore:
         try:
             with open(filepath, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            self.embedder = VectorEmbedder(dim=data.get("dim", 256))
-            self.idf_weights = data.get("idf_weights", {})
             self.chunks = data.get("chunks", [])
             self.vectors = data.get("vectors", [])
         except Exception as e:
-            print(f"[VectorStore] Failed to load {filepath}: {e}")
+            logger.warning(f"[VectorStore] Failed to load {filepath}: {e}")
 
     def search(
         self,
         query: str,
         top_k: int = 3,
         company_slug: Optional[str] = None,
-        min_score: float = 0.12
+        min_score: float = 0.20
     ) -> List[Dict[str, Any]]:
-        if not query or not self.chunks:
+        if not query:
             return []
 
-        q_vec = self.embedder.embed_text(query, self.idf_weights)
-        q_tokens = set(w.lower() for w in TOKEN_RE.findall(query) if len(w) > 1)
+        # 1. Primary Path: PostgreSQL pgvector with HNSW index & all-MiniLM-L6-v2
+        try:
+            from stock.models import StockAnnualReportChunk
+            from pgvector.django import CosineDistance
+
+            q_vec = DenseNeuralEmbedder.embed_query(query)
+            if q_vec and StockAnnualReportChunk.objects.exists():
+                qs = StockAnnualReportChunk.objects.annotate(
+                    distance=CosineDistance('embedding', q_vec)
+                )
+                if company_slug:
+                    qs = qs.filter(company_slug=company_slug)
+
+                qs = qs.order_by('distance')[:top_k]
+
+                results = []
+                for chunk in qs:
+                    score = 1.0 - float(chunk.distance)
+                    if score < min_score:
+                        continue
+
+                    results.append({
+                        "id": chunk.id,
+                        "company_slug": chunk.company_slug,
+                        "company_name": chunk.company_name,
+                        "symbol": chunk.symbol,
+                        "fiscal_year": chunk.fiscal_year,
+                        "page": chunk.page,
+                        "score": round(score, 4),
+                        "text": chunk.text,
+                        "citation": chunk.citation,
+                        "url": chunk.url,
+                    })
+
+                if results:
+                    return results
+        except Exception as e:
+            logger.warning(f"[PgVector] Fallback to in-memory index: {e}")
+
+        # 2. Fallback Path: In-memory dense index
+        if not self.chunks or not self.vectors:
+            return []
+
+        q_vec = DenseNeuralEmbedder.embed_query(query)
+        if not q_vec:
+            return []
 
         scored: List[Tuple[float, Dict[str, Any]]] = []
-
         for chunk, doc_vec in zip(self.chunks, self.vectors):
             if company_slug and chunk.get("company_slug") != company_slug:
                 continue
 
-            vec_sim = cosine_similarity(q_vec, doc_vec)
-            doc_tokens = set(w.lower() for w in TOKEN_RE.findall(chunk.get("text", "")))
-            lexical_overlap = len(q_tokens.intersection(doc_tokens)) / max(len(q_tokens), 1)
-
-            hybrid_score = (0.70 * vec_sim) + (0.30 * lexical_overlap)
-
-            if hybrid_score >= min_score:
-                scored.append((hybrid_score, chunk))
+            sim = cosine_similarity(q_vec, doc_vec)
+            if sim >= min_score:
+                scored.append((sim, chunk))
 
         scored.sort(key=lambda x: x[0], reverse=True)
 
@@ -122,7 +151,7 @@ class AnnualReportVectorStore:
         for score, chunk in scored[:top_k]:
             comp_name = chunk.get("company_name") or chunk.get("title") or "Annual Report"
             page_num = chunk.get("page", 1)
-            citation = f"[{comp_name}, Page {page_num}]"
+            citation = chunk.get("citation") or f"[{comp_name}, Page {page_num}]"
 
             results.append({
                 "id": chunk.get("id"),
