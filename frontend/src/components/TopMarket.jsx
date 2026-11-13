@@ -5,6 +5,7 @@ import axios from 'axios';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import { LiveMarketContext } from '../context/LiveMarketContext';
+import StockLogo from './StockLogo';
 
 const Container = styled.div`
   max-width: 1280px;
@@ -171,14 +172,14 @@ const TradeBtn = styled(Link)`
   }
 `;
 
-// Seeded database IDs for instantaneous zero-latency navigation
+// Seeded database Indian stocks for instantaneous zero-latency navigation
 const BASE_ASSETS = [
-  { rank: 1, id: 3, symbol: 'NVDA', name: 'NVIDIA Corporation', basePrice: 890, cap: '$2.20T', fallbackVol: '42.8M' },
-  { rank: 2, id: 1, symbol: 'AAPL', name: 'Apple Inc.', basePrice: 185, cap: '$2.85T', fallbackVol: '56.1M' },
-  { rank: 3, id: 2, symbol: 'MSFT', name: 'Microsoft Corp.', basePrice: 420, cap: '$3.12T', fallbackVol: '28.4M' },
-  { rank: 4, id: 4, symbol: 'TSLA', name: 'Tesla Inc.', basePrice: 175, cap: '$558B', fallbackVol: '68.9M' },
-  { rank: 5, id: 5, symbol: 'JPM', name: 'JPMorgan Chase & Co.', basePrice: 198, cap: '$569B', fallbackVol: '12.3M' },
-  { rank: 6, id: 6, symbol: 'RELIANCE', name: 'Reliance Industries', basePrice: 2950, cap: '$240B', fallbackVol: '8.4M' },
+  { rank: 1, id: 6, symbol: 'RELIANCE', name: 'Reliance Industries Limited', basePrice: 1341, cap: '₹18.15T', fallbackVol: '6.8M' },
+  { rank: 2, id: 7, symbol: 'TCS', name: 'Tata Consultancy Services', basePrice: 2438, cap: '₹8.85T', fallbackVol: '1.4M' },
+  { rank: 3, id: 8, symbol: 'HDFCBANK', name: 'HDFC Bank Limited', basePrice: 804, cap: '₹12.20T', fallbackVol: '11.5M' },
+  { rank: 4, id: 10, symbol: 'INFY', name: 'Infosys Limited', basePrice: 1152, cap: '₹4.78T', fallbackVol: '2.1M' },
+  { rank: 5, id: 11, symbol: 'ICICIBANK', name: 'ICICI Bank Limited', basePrice: 1580, cap: '₹11.10T', fallbackVol: '3.5M' },
+  { rank: 6, id: 12, symbol: 'SBIN', name: 'State Bank of India', basePrice: 1080, cap: '₹9.62T', fallbackVol: '7.2M' },
 ];
 
 const TopMarket = () => {
@@ -274,12 +275,10 @@ const TopMarket = () => {
                       onClick={(e) => e.stopPropagation()}
                       title={`View ${asset.name}`}
                     >
-                      <SymbolBadge className="symbol-badge">
-                        {asset.symbol.slice(0, 3)}
-                      </SymbolBadge>
+                      <StockLogo name={asset.symbol} size={36} />
                       <div>
                         <AssetName className="asset-name">{asset.name}</AssetName>
-                        <AssetSub>{asset.symbol}</AssetSub>
+                        <AssetSub>NSE: {asset.symbol}</AssetSub>
                       </div>
                     </AssetLink>
                   </Td>

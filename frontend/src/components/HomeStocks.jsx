@@ -10,6 +10,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import StockLogo, { getStockMeta } from './StockLogo';
 
 const SectionContainer = styled.div`
   max-width: 1280px;
@@ -300,17 +301,18 @@ const HomeStocks = () => {
             const currentPrice = live?.price ? live.price : stock.price;
             const pChange = live?.p_change !== undefined ? live.p_change : (stock.p_change || 0);
             const isUp = pChange >= 0;
+            const meta = getStockMeta(stock.name);
 
             return (
               <StockCard key={stock.id}>
                 <div>
                   <CardTop>
-                    <AvatarSymbol>{getTicker(stock.name)}</AvatarSymbol>
-                    <CapBadge>Cap: {stock.market_cap || 'Large'}</CapBadge>
+                    <StockLogo name={stock.name} size={40} />
+                    <CapBadge>{meta.code}</CapBadge>
                   </CardTop>
 
                   <StockDetails>
-                    <StockName to={`/stock/${stock.id}`}>{stock.name}</StockName>
+                    <StockName to={`/stock/${stock.id}`}>{meta.name}</StockName>
                     <PriceRow>
                       <Price flash={live?.flash}>
                         ₹{Number(currentPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

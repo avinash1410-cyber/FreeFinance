@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useContext } from "react";
 import styled from "styled-components";
 import { Link } from "react-router-dom";
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import BoltOutlinedIcon from '@mui/icons-material/BoltOutlined';
+import { LiveMarketContext } from "../context/LiveMarketContext";
+import StockLogo from "./StockLogo";
 
 const HeroSection = styled.section`
   position: relative;
@@ -221,7 +223,7 @@ const LiveBadge = styled.span`
   font-weight: 700;
 `;
 
-const MiniStockItem = styled.div`
+const MiniStockItem = styled(Link)`
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -230,12 +232,16 @@ const MiniStockItem = styled.div`
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 12px;
   margin-bottom: 12px;
+  text-decoration: none;
+  color: inherit;
   transition: all 0.2s ease;
 
   &:hover {
     border-color: rgba(16, 185, 129, 0.3);
     background: rgba(30, 41, 59, 0.8);
     transform: translateX(4px);
+    text-decoration: none;
+    color: inherit;
   }
 `;
 
@@ -282,7 +288,7 @@ const StockPrice = styled.div`
 `;
 
 const StockChange = styled.div`
-  color: ${(props) => (props.negative ? '#ef4444' : '#10b981')};
+  color: ${(props) => (props.isUp === false || props.negative ? '#ef4444' : '#10b981')};
   font-weight: 600;
   font-size: 12px;
 `;
@@ -308,6 +314,12 @@ const FeaturePill = styled.div`
 `;
 
 const Slider = () => {
+  const { ticks } = useContext(LiveMarketContext) || {};
+
+  const relianceTick = ticks ? ticks['RELIANCE'] : null;
+  const tcsTick = ticks ? ticks['TCS'] : null;
+  const hdfcTick = ticks ? ticks['HDFCBANK'] : null;
+
   return (
     <HeroSection>
       <HeroContainer>
@@ -363,45 +375,51 @@ const Slider = () => {
             </LiveBadge>
           </CardHeader>
 
-          <MiniStockItem>
+          <MiniStockItem to="/stock/6">
             <StockInfo>
-              <StockSymbol bg="#0284c7">NVDA</StockSymbol>
+              <StockLogo name="RELIANCE" size={38} />
               <StockText>
-                <StockName>NVIDIA Corp.</StockName>
-                <StockCap>Tech • $2.20T</StockCap>
+                <StockName>Reliance Industries</StockName>
+                <StockCap>NSE: RELIANCE • ₹18.15T</StockCap>
               </StockText>
             </StockInfo>
             <StockPriceCol>
-              <StockPrice>₹890.00</StockPrice>
-              <StockChange>+4.25%</StockChange>
+              <StockPrice>₹{Number(relianceTick?.ltp || 1341.0).toFixed(2)}</StockPrice>
+              <StockChange isUp={(relianceTick?.p_change || 0) >= 0}>
+                {(relianceTick?.p_change || 0) >= 0 ? '+' : ''}{Number(relianceTick?.p_change || 0.1).toFixed(2)}%
+              </StockChange>
             </StockPriceCol>
           </MiniStockItem>
 
-          <MiniStockItem>
+          <MiniStockItem to="/stock/7">
             <StockInfo>
-              <StockSymbol bg="#10b981">AAPL</StockSymbol>
+              <StockLogo name="TCS" size={38} />
               <StockText>
-                <StockName>Apple Inc.</StockName>
-                <StockCap>Consumer Tech • $2.85T</StockCap>
+                <StockName>Tata Consultancy</StockName>
+                <StockCap>NSE: TCS • ₹8.85T</StockCap>
               </StockText>
             </StockInfo>
             <StockPriceCol>
-              <StockPrice>₹185.00</StockPrice>
-              <StockChange>+1.80%</StockChange>
+              <StockPrice>₹{Number(tcsTick?.ltp || 2438.8).toFixed(2)}</StockPrice>
+              <StockChange isUp={(tcsTick?.p_change || 0) >= 0}>
+                {(tcsTick?.p_change || 0) >= 0 ? '+' : ''}{Number(tcsTick?.p_change || -0.15).toFixed(2)}%
+              </StockChange>
             </StockPriceCol>
           </MiniStockItem>
 
-          <MiniStockItem>
+          <MiniStockItem to="/stock/8">
             <StockInfo>
-              <StockSymbol bg="#f59e0b">MSFT</StockSymbol>
+              <StockLogo name="HDFCBANK" size={38} />
               <StockText>
-                <StockName>Microsoft Corp.</StockName>
-                <StockCap>Software • $3.12T</StockCap>
+                <StockName>HDFC Bank</StockName>
+                <StockCap>NSE: HDFCBANK • ₹12.20T</StockCap>
               </StockText>
             </StockInfo>
             <StockPriceCol>
-              <StockPrice>₹420.00</StockPrice>
-              <StockChange>+2.10%</StockChange>
+              <StockPrice>₹{Number(hdfcTick?.ltp || 804.75).toFixed(2)}</StockPrice>
+              <StockChange isUp={(hdfcTick?.p_change || 0) >= 0}>
+                {(hdfcTick?.p_change || 0) >= 0 ? '+' : ''}{Number(hdfcTick?.p_change || -0.93).toFixed(2)}%
+              </StockChange>
             </StockPriceCol>
           </MiniStockItem>
 

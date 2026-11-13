@@ -11,6 +11,7 @@ import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import BoltIcon from '@mui/icons-material/Bolt';
 import FilterListIcon from '@mui/icons-material/FilterList';
+import StockLogo, { getStockMeta } from './StockLogo';
 
 export const parseMarketCap = (capStr) => {
   if (!capStr) return 0;
@@ -612,18 +613,20 @@ const Stocks = () => {
                   const pChange = live?.p_change !== undefined ? live.p_change : (stock.p_change || 0);
                   const dayChange = live?.change !== undefined ? live.change : (stock.change || 0);
                   const isUp = pChange >= 0;
-                  const companyName = stock.name.replace(/\s*\([^)]+\)\s*$/, '');
+                  const meta = getStockMeta(stock.name);
                   const volume = live?.volume || stock.volume || 0;
 
                   return (
                     <tr key={stock.id}>
                       <td>
                         <CompanyCell>
-                          <SymbolBadge>{getTicker(stock.name)}</SymbolBadge>
+                          <StockLogo name={stock.name} size={42} />
                           <CompanyMeta>
-                            <StockTitle to={`/stock/${stock.id}`}>{companyName}</StockTitle>
+                            <StockTitle to={`/stock/${stock.id}`}>{meta.name}</StockTitle>
                             <StockMeta>
-                              {getTicker(stock.name)}{stock.market_cap ? ` · Market cap ${stock.market_cap}` : ''}
+                              <span style={{ color: '#38bdf8', fontWeight: 700 }}>{meta.code}</span>
+                              <span style={{ color: '#64748b' }}> · {meta.sector}</span>
+                              {stock.market_cap ? <span> · Cap {stock.market_cap}</span> : ''}
                             </StockMeta>
                           </CompanyMeta>
                         </CompanyCell>
