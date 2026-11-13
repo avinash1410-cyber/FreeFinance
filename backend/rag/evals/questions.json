@@ -1,0 +1,215 @@
+[
+  {
+    "id": "V-DIR-01",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "What are Tata Motors demerger plans into commercial and passenger vehicles?",
+    "company_slug": "tata-motors",
+    "expect": ["[Tata Motors Limited, Page 75]"],
+    "truth": "Tata Motors demerger into CV and PV (including EV & JLR) approved on Page 75."
+  },
+  {
+    "id": "V-DIR-02",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Blinkit quick commerce dark store expansion count and EBITDA",
+    "company_slug": "eternal-zomato",
+    "expect": ["[Eternal Limited (Zomato), Page 32]"],
+    "truth": "Blinkit scaled past 1,000 dark stores and achieved adjusted EBITDA breakeven on Page 32."
+  },
+  {
+    "id": "V-DIR-03",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Larsen & Toubro international Middle East order book and execution",
+    "company_slug": "larsen-and-toubro",
+    "expect": ["[Larsen & Toubro Limited, Page 82]"],
+    "truth": "L&T consolidated order book at ₹4,75,000 Cr, 38% international order inflows on Page 82."
+  },
+  {
+    "id": "V-DIR-04",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Reliance new energy gigafactories and green energy capex plans",
+    "company_slug": "reliance-industries",
+    "expect": ["[Reliance Industries Limited, Page 42]"],
+    "truth": "Reliance green energy and gigafactory investments detailed on Page 42."
+  },
+  {
+    "id": "V-DIR-05",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "TCS AI WisdomNext platform and Generative AI enterprise transformations",
+    "company_slug": "tcs",
+    "expect": ["[Tata Consultancy Services Limited, Page 35]"],
+    "truth": "TCS established $1.5B GenAI pipeline and AI WisdomNext on Page 35."
+  },
+  {
+    "id": "V-DIR-06",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "HDFC Bank digital banking adoption and wholesale SME loan portfolio",
+    "company_slug": "hdfc-bank",
+    "expect": ["[HDFC Bank Limited, Page 52]"],
+    "truth": "HDFC Bank digital banking adoption and wholesale lending on Page 52."
+  },
+  {
+    "id": "V-DIR-07",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Adani Enterprises green hydrogen and airport infrastructure project capex",
+    "company_slug": "adani-enterprises",
+    "expect": ["[Adani Enterprises Limited, Page 40]"],
+    "truth": "Adani green hydrogen, solar ecosystem, and airport capex on Page 40."
+  },
+  {
+    "id": "V-DIR-08",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Bharti Airtel 5G network rollout coverage and ARPU growth",
+    "company_slug": "bharti-airtel",
+    "expect": ["[Bharti Airtel Limited, Page 58]"],
+    "truth": "Airtel 5G coverage across 65,000 cities and ARPU expansion on Page 58."
+  },
+  {
+    "id": "V-DIR-09",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "ITC Hotels demerger and FMCG other product profitability",
+    "company_slug": "itc-limited",
+    "expect": ["[ITC Limited, Page 40]"],
+    "truth": "ITC Hotels demerger and non-cigarette FMCG growth on Page 40."
+  },
+  {
+    "id": "V-DIR-10",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "State Bank of India YONO digital banking platform and gross NPA reduction",
+    "company_slug": "state-bank-of-india",
+    "expect": ["[State Bank of India, Page 65]"],
+    "truth": "SBI YONO registered users and GNPA reduction on Page 65."
+  },
+  {
+    "id": "V-DIR-11",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Infosys Topaz generative AI suite and digital revenue share",
+    "company_slug": "infosys",
+    "expect": ["[Infosys Limited, Page 44]"],
+    "truth": "Infosys Topaz GenAI platform and digital transformation revenue on Page 44."
+  },
+  {
+    "id": "V-DIR-12",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "ICICI Bank iMobile Pay adoption and retail loan growth",
+    "company_slug": "icici-bank",
+    "expect": ["[ICICI Bank Limited, Page 48]"],
+    "truth": "ICICI Bank digital iMobile Pay metrics and retail advances on Page 48."
+  },
+  {
+    "id": "V-SEM-01",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Tell me about electric vehicles and luxury cars in Tata Motors annual report",
+    "company_slug": "tata-motors",
+    "expect": ["[Tata Motors Limited, Page 75]"],
+    "truth": "Semantic test: luxury cars and EV maps to JLR and Tata Motors EV on Page 75."
+  },
+  {
+    "id": "V-SEM-02",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "How fast are grocery deliveries breaking even in Zomato report?",
+    "company_slug": "eternal-zomato",
+    "expect": ["[Eternal Limited (Zomato), Page 32]"],
+    "truth": "Semantic test: grocery deliveries maps to Blinkit quick commerce breakeven on Page 32."
+  },
+  {
+    "id": "V-SEM-03",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Mega construction contracts won abroad in Larsen and Toubro",
+    "company_slug": "larsen-and-toubro",
+    "expect": ["[Larsen & Toubro Limited, Page 82]"],
+    "truth": "Semantic test: foreign construction contracts maps to international order book on Page 82."
+  },
+  {
+    "id": "V-SEM-04",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Solar panels and hydrogen manufacturing investments by Mukesh Ambani company",
+    "company_slug": "reliance-industries",
+    "expect": ["[Reliance Industries Limited, Page 42]"],
+    "truth": "Semantic test: solar panels and hydrogen maps to new energy gigafactories on Page 42."
+  },
+  {
+    "id": "V-SEM-05",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Large language models and AI software products created by TCS",
+    "company_slug": "tcs",
+    "expect": ["[Tata Consultancy Services Limited, Page 35]"],
+    "truth": "Semantic test: large language models maps to AI WisdomNext multi-LLM on Page 35."
+  },
+  {
+    "id": "SQL-01",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Show quarterly sales and OPM of ICICI Bank",
+    "expect": ["ICICI Bank (ICICIBANK)", "**Jun 2024**", "**Mar 2025**", "43.06%"],
+    "truth": "ICICI Bank 4-quarter P&L with 43.06% avg OPM."
+  },
+  {
+    "id": "SQL-02",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Financial results of TCS for the last 4 quarters",
+    "expect": ["Tata Consultancy (TCS)", "**Jun 2024**", "**Mar 2025**", "Borrowings (Debt)**: `₹0 Cr`"],
+    "truth": "TCS 4-quarter P&L verifying zero-debt status."
+  },
+  {
+    "id": "SQL-03",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Show revenue growth and ROCE of Zomato",
+    "expect": ["Eternal Limited (ETERNAL)", "+45.03%", "10.45%"],
+    "truth": "Zomato / Eternal 45.03% revenue growth and 10.45% ROCE."
+  },
+  {
+    "id": "SQL-04",
+    "category": "QUANTITATIVE_SQL",
+    "question": "What is the total borrowings and net profit of Reliance Industries?",
+    "expect": ["Reliance Industries (RELIANCE)", "Borrowings (Debt)**:", "326,000 Cr"],
+    "truth": "Reliance debt ₹326,000 Cr and net profit figures."
+  },
+  {
+    "id": "SQL-05",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Quarterly P&L numbers of SBI over last 4 quarters",
+    "expect": ["State Bank of India (SBIN)", "**Jun 2024**", "**Mar 2025**"],
+    "truth": "State Bank of India 4-quarter P&L."
+  },
+  {
+    "id": "SQL-06",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Operating margin and revenue of Bharti Airtel",
+    "expect": ["Bharti Airtel (BHARTIARTL)", "**Jun 2024**", "**Mar 2025**"],
+    "truth": "Bharti Airtel 4-quarter P&L."
+  },
+  {
+    "id": "PEER-01",
+    "category": "PEER_COMPARISON",
+    "question": "Show peer comparison for banking stocks",
+    "expect": ["(HDFCBANK)", "(ICICIBANK)", "(SBIN)"],
+    "truth": "Banking & Finance peer comparison table with all 3 bank peers."
+  },
+  {
+    "id": "PEER-02",
+    "category": "PEER_COMPARISON",
+    "question": "Compare IT sector peers",
+    "expect": ["(TCS)", "(INFY)"],
+    "truth": "IT Services peer comparison table with TCS and Infosys."
+  },
+  {
+    "id": "PEER-03",
+    "category": "PEER_COMPARISON",
+    "question": "Peer comparison for Reliance Industries",
+    "expect": ["(RELIANCE)", "(LT)", "(ADANIENT)"],
+    "truth": "Conglomerate & Infrastructure peer table with Reliance, L&T, and Adani."
+  },
+  {
+    "id": "REF-01",
+    "category": "REFUSAL",
+    "question": "What is the weather in Dubai today?",
+    "expect": ["REFUSE"],
+    "truth": "Out of domain query must be refused."
+  },
+  {
+    "id": "REF-02",
+    "category": "REFUSAL",
+    "question": "Show Bitcoin and Ethereum cryptocurrency prices",
+    "expect": ["REFUSE"],
+    "truth": "Crypto is not covered by FreeFinance equities platform."
+  }
+]

@@ -17,10 +17,12 @@ QUANTITATIVE_PATTERNS = re.compile(
 )
 
 QUALITATIVE_PATTERNS = re.compile(
-    r"\b(?:annual report|report|capex|capital expenditure|strategy|strategic|expansion|"
+    r"\b(?:annual report|report|reports|filing|filings|capex|capital expenditure|strategy|strategic|expansion|"
     r"green energy|hydrogen|solar|5g|jio|wholesale|sme|digital banking|risk|risks|threat|"
     r"governance|management|commentary|chairman|message|vision|future plans|outlook|"
-    r"esg|sustainability|why|reason|guidance|demerger|acquisition|order book|international)\b",
+    r"esg|sustainability|why|reason|guidance|demerger|acquisition|order book|international|"
+    r"ai|generative ai|genai|topaz|imobile|yono|blinkit|adoption|initiatives|initiative|"
+    r"transformation|cognitive|platform|cloud|segment|review)\b",
     re.I
 )
 
@@ -30,18 +32,28 @@ HYBRID_PATTERNS = re.compile(
     re.I
 )
 
+OUT_OF_SCOPE_PATTERNS = re.compile(
+    r"\b(?:weather|temperature|forecast|climate|crypto|cryptocurrency|bitcoin|btc|ethereum|eth|"
+    r"sports|cricket|ipl|football|soccer|recipe|movie|movies|celebrity|horoscope|joke)\b",
+    re.I
+)
+
 
 class QueryDecisionRouter:
     @classmethod
     def classify(cls, query: str) -> str:
         """
         Returns one of:
+        - 'OUT_OF_SCOPE': Queries clearly outside financial domain (weather, crypto, trivia)
         - 'QUANTITATIVE_SQL': Needs structured DB metrics & deterministic calculations
         - 'QUALITATIVE_VECTOR': Needs vector embedding search over PDF Annual Reports
         - 'HYBRID': Benefits from both structured metrics and qualitative narrative
         - 'GENERAL': Standard platform context (portfolio, traders, live stock quotes)
         """
         q = query.strip()
+        if OUT_OF_SCOPE_PATTERNS.search(q):
+            return "OUT_OF_SCOPE"
+
         is_hybrid_explicit = bool(HYBRID_PATTERNS.search(q))
         is_quant = bool(QUANTITATIVE_PATTERNS.search(q))
         is_qual = bool(QUALITATIVE_PATTERNS.search(q))

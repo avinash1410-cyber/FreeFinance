@@ -24,6 +24,19 @@ class RAGService:
         """
         route = QueryDecisionRouter.classify(query)
 
+        # Path 0: Out of Domain Queries (weather, crypto, non-financial trivia)
+        if route == "OUT_OF_SCOPE":
+            return {
+                "response": (
+                    "I am the FreeFinance Financial Copilot. I can only assist with listed Indian equities, "
+                    "quarterly financial results, and official Annual Reports. I cannot answer queries regarding "
+                    "weather, general trivia, or cryptocurrencies. Please ask about listed stocks like Reliance, TCS, or HDFC Bank."
+                ),
+                "sources": ["Platform Scope Boundary"],
+                "route": "OUT_OF_SCOPE",
+                "suggested_questions": SUGGESTED_PROMPTS
+            }
+
         # Path A: Calculative / Structured SQL Queries
         if route == "QUANTITATIVE_SQL":
             # 1. Check for Peer Comparison first

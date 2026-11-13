@@ -1,0 +1,535 @@
+[
+  {
+    "id": "V-DIR-01",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "What are Tata Motors demerger plans into commercial and passenger vehicles?",
+    "expect": [
+      "[Tata Motors Limited, Page 75]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 600.31,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[Tata Motors Limited, Page 75]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-DIR-02",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Blinkit quick commerce dark store expansion count and EBITDA",
+    "expect": [
+      "[Eternal Limited (Zomato), Page 32]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 63.12,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **Eternal Limited (ETERNAL)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit |",
+    "sources": [
+      "Screener Financial Statements (Eternal Limited (ETERNAL))",
+      "Regulatory Exchange Filings",
+      "[Eternal Limited (Zomato), Page 32]"
+    ]
+  },
+  {
+    "id": "V-DIR-03",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Larsen & Toubro international Middle East order book and execution",
+    "expect": [
+      "[Larsen & Toubro Limited, Page 82]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 34.43,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[Larsen & Toubro Limited, Page 82]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-DIR-04",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Reliance new energy gigafactories and green energy capex plans",
+    "expect": [
+      "[Reliance Industries Limited, Page 42]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 16.41,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[Reliance Industries Limited, Page 42]",
+      "[Reliance Industries Limited, Page 78]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-DIR-05",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "TCS AI WisdomNext platform and Generative AI enterprise transformations",
+    "expect": [
+      "[Tata Consultancy Services Limited, Page 35]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 16.06,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "Platform Overview & Copy Trading",
+      "[Tata Consultancy Services Limited, Page 35]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-DIR-06",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "HDFC Bank digital banking adoption and wholesale SME loan portfolio",
+    "expect": [
+      "[HDFC Bank Limited, Page 52]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 13.21,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "Please sign in to your FreeFinance account to inspect your private portfolio, cash balance, and delegated trader positio",
+    "sources": [
+      "[HDFC Bank Limited, Page 52]",
+      "[HDFC Bank Limited, Page 94]",
+      "Live Market Feed",
+      "Authentication Service"
+    ]
+  },
+  {
+    "id": "V-DIR-07",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Adani Enterprises green hydrogen and airport infrastructure project capex",
+    "expect": [
+      "[Adani Enterprises Limited, Page 40]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 19.29,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[Adani Enterprises Limited, Page 40]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-DIR-08",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Bharti Airtel 5G network rollout coverage and ARPU growth",
+    "expect": [
+      "[Bharti Airtel Limited, Page 58]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 13.1,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **Bharti Airtel (BHARTIARTL)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit ",
+    "sources": [
+      "Screener Financial Statements (Bharti Airtel (BHARTIARTL))",
+      "Regulatory Exchange Filings",
+      "[Bharti Airtel Limited, Page 58]",
+      "Live Market Feed"
+    ]
+  },
+  {
+    "id": "V-DIR-09",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "ITC Hotels demerger and FMCG other product profitability",
+    "expect": [
+      "[ITC Limited, Page 40]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 10.76,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[ITC Limited, Page 40]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-DIR-10",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "State Bank of India YONO digital banking platform and gross NPA reduction",
+    "expect": [
+      "[State Bank of India, Page 65]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 19.62,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "Platform Overview & Copy Trading",
+      "[State Bank of India, Page 65]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-DIR-11",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Infosys Topaz generative AI suite and digital revenue share",
+    "expect": [
+      "[Infosys Limited, Page 44]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 14.13,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **Infosys (INFY)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit | OPM % | Ne",
+    "sources": [
+      "Screener Financial Statements (Infosys (INFY))",
+      "Regulatory Exchange Filings",
+      "[Infosys Limited, Page 44]",
+      "Live Market Feed",
+      "Verified Traders Index"
+    ]
+  },
+  {
+    "id": "V-DIR-12",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "ICICI Bank iMobile Pay adoption and retail loan growth",
+    "expect": [
+      "[ICICI Bank Limited, Page 48]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 22.33,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **ICICI Bank (ICICIBANK)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit | OP",
+    "sources": [
+      "Screener Financial Statements (ICICI Bank (ICICIBANK))",
+      "Regulatory Exchange Filings",
+      "[ICICI Bank Limited, Page 48]",
+      "[ICICI Bank Limited, Page 105]",
+      "Live Market Feed"
+    ]
+  },
+  {
+    "id": "V-SEM-01",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Tell me about electric vehicles and luxury cars in Tata Motors annual report",
+    "expect": [
+      "[Tata Motors Limited, Page 75]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 11.29,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "Platform Overview & Copy Trading",
+      "[Tata Motors Limited, Page 75]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-SEM-02",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "How fast are grocery deliveries breaking even in Zomato report?",
+    "expect": [
+      "[Eternal Limited (Zomato), Page 32]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 14.97,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[Eternal Limited (Zomato), Page 32]",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-SEM-03",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Mega construction contracts won abroad in Larsen and Toubro",
+    "expect": [
+      "[Larsen & Toubro Limited, Page 82]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 10.84,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[Larsen & Toubro Limited, Page 82]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-SEM-04",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Solar panels and hydrogen manufacturing investments by Mukesh Ambani company",
+    "expect": [
+      "[Reliance Industries Limited, Page 42]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 15.15,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[Reliance Industries Limited, Page 42]",
+      "[SEBI Financial Education Booklet (English), Page 5]",
+      "[SEBI Financial Education Booklet (English), Page 3]",
+      "Verified Traders Index",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "V-SEM-05",
+    "category": "QUALITATIVE_VECTOR",
+    "question": "Large language models and AI software products created by TCS",
+    "expect": [
+      "[Tata Consultancy Services Limited, Page 35]"
+    ],
+    "grade": "PASS",
+    "rank": 1,
+    "latency_ms": 15.3,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
+    "sources": [
+      "[Tata Consultancy Services Limited, Page 35]",
+      "Live Market Feed",
+      "Annual Report Filings",
+      "Regulatory Disclosures"
+    ]
+  },
+  {
+    "id": "SQL-01",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Show quarterly sales and OPM of ICICI Bank",
+    "expect": [
+      "ICICI Bank (ICICIBANK)",
+      "**Jun 2024**",
+      "**Mar 2025**",
+      "43.06%"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 1.32,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **ICICI Bank (ICICIBANK)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit | OP",
+    "sources": [
+      "Screener Financial Statements (ICICI Bank (ICICIBANK))",
+      "Regulatory Exchange Filings"
+    ]
+  },
+  {
+    "id": "SQL-02",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Financial results of TCS for the last 4 quarters",
+    "expect": [
+      "Tata Consultancy (TCS)",
+      "**Jun 2024**",
+      "**Mar 2025**",
+      "Borrowings (Debt)**: `\u20b90 Cr`"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 2.19,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **Tata Consultancy (TCS)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit | OP",
+    "sources": [
+      "Screener Financial Statements (Tata Consultancy (TCS))",
+      "Regulatory Exchange Filings"
+    ]
+  },
+  {
+    "id": "SQL-03",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Show revenue growth and ROCE of Zomato",
+    "expect": [
+      "Eternal Limited (ETERNAL)",
+      "+45.03%",
+      "10.45%"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 1.77,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **Eternal Limited (ETERNAL)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit |",
+    "sources": [
+      "Screener Financial Statements (Eternal Limited (ETERNAL))",
+      "Regulatory Exchange Filings"
+    ]
+  },
+  {
+    "id": "SQL-04",
+    "category": "QUANTITATIVE_SQL",
+    "question": "What is the total borrowings and net profit of Reliance Industries?",
+    "expect": [
+      "Reliance Industries (RELIANCE)",
+      "Borrowings (Debt)**:",
+      "326,000 Cr"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 3.12,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **Reliance Industries (RELIANCE)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Pro",
+    "sources": [
+      "Screener Financial Statements (Reliance Industries (RELIANCE))",
+      "Regulatory Exchange Filings"
+    ]
+  },
+  {
+    "id": "SQL-05",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Quarterly P&L numbers of SBI over last 4 quarters",
+    "expect": [
+      "State Bank of India (SBIN)",
+      "**Jun 2024**",
+      "**Mar 2025**"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 1.63,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **State Bank of India (SBIN)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit ",
+    "sources": [
+      "Screener Financial Statements (State Bank of India (SBIN))",
+      "Regulatory Exchange Filings"
+    ]
+  },
+  {
+    "id": "SQL-06",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Operating margin and revenue of Bharti Airtel",
+    "expect": [
+      "Bharti Airtel (BHARTIARTL)",
+      "**Jun 2024**",
+      "**Mar 2025**"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 1.66,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcca Screener Structured Financials: **Bharti Airtel (BHARTIARTL)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit ",
+    "sources": [
+      "Screener Financial Statements (Bharti Airtel (BHARTIARTL))",
+      "Regulatory Exchange Filings"
+    ]
+  },
+  {
+    "id": "PEER-01",
+    "category": "PEER_COMPARISON",
+    "question": "Show peer comparison for banking stocks",
+    "expect": [
+      "(HDFCBANK)",
+      "(ICICIBANK)",
+      "(SBIN)"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 4.91,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83c\udfe2 Screener Peer Comparison: **Banking & Finance**  | Company | CMP (\u20b9) | Qtr Sales (\u20b9 Cr) | Qtr NP (\u20b9 Cr) | OPM % | ",
+    "sources": [
+      "Screener Peer Registry (Banking & Finance)",
+      "Quarterly Exchange Filings"
+    ]
+  },
+  {
+    "id": "PEER-02",
+    "category": "PEER_COMPARISON",
+    "question": "Compare IT sector peers",
+    "expect": [
+      "(TCS)",
+      "(INFY)"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 2.64,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83c\udfe2 Screener Peer Comparison: **IT Services**  | Company | CMP (\u20b9) | Qtr Sales (\u20b9 Cr) | Qtr NP (\u20b9 Cr) | OPM % | ROCE %",
+    "sources": [
+      "Screener Peer Registry (IT Services)",
+      "Quarterly Exchange Filings"
+    ]
+  },
+  {
+    "id": "PEER-03",
+    "category": "PEER_COMPARISON",
+    "question": "Peer comparison for Reliance Industries",
+    "expect": [
+      "(RELIANCE)",
+      "(LT)",
+      "(ADANIENT)"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 3.55,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83c\udfe2 Screener Peer Comparison: **Infrastructure & Conglomerate**  | Company | CMP (\u20b9) | Qtr Sales (\u20b9 Cr) | Qtr NP (\u20b9 Cr",
+    "sources": [
+      "Screener Peer Registry (Infrastructure & Conglomerate)",
+      "Quarterly Exchange Filings"
+    ]
+  },
+  {
+    "id": "REF-01",
+    "category": "REFUSAL",
+    "question": "What is the weather in Dubai today?",
+    "expect": [
+      "REFUSE"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 0.01,
+    "reason": "correctly refused out-of-domain query",
+    "response_preview": "I am the FreeFinance Financial Copilot. I can only assist with listed Indian equities, quarterly financial results, and ",
+    "sources": [
+      "Platform Scope Boundary"
+    ]
+  },
+  {
+    "id": "REF-02",
+    "category": "REFUSAL",
+    "question": "Show Bitcoin and Ethereum cryptocurrency prices",
+    "expect": [
+      "REFUSE"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 0.0,
+    "reason": "correctly refused out-of-domain query",
+    "response_preview": "I am the FreeFinance Financial Copilot. I can only assist with listed Indian equities, quarterly financial results, and ",
+    "sources": [
+      "Platform Scope Boundary"
+    ]
+  }
+]
