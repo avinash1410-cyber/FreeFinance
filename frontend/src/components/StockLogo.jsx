@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
 
 export const STOCK_METADATA = {
@@ -12,6 +12,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'RIL',
     sector: 'Energy & Conglomerate',
+    logoUrl: '/images/logos/reliance.png',
   },
   TCS: {
     symbol: 'TCS',
@@ -23,6 +24,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'TCS',
     sector: 'IT & Software',
+    logoUrl: '/images/logos/tcs.png',
   },
   HDFCBANK: {
     symbol: 'HDFCBANK',
@@ -34,6 +36,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'HDFC',
     sector: 'Banking & Finance',
+    logoUrl: '/images/logos/hdfcbank.png',
   },
   INFY: {
     symbol: 'INFY',
@@ -45,6 +48,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'INFY',
     sector: 'IT & Cloud',
+    logoUrl: '/images/logos/infy.png',
   },
   ICICIBANK: {
     symbol: 'ICICIBANK',
@@ -56,6 +60,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'ICICI',
     sector: 'Banking & Finance',
+    logoUrl: '/images/logos/icicibank.png',
   },
   SBIN: {
     symbol: 'SBIN',
@@ -67,6 +72,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'SBI',
     sector: 'Public Banking',
+    logoUrl: '/images/logos/sbin.png',
   },
   BHARTIARTL: {
     symbol: 'BHARTIARTL',
@@ -78,6 +84,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'AT',
     sector: 'Telecom',
+    logoUrl: '/images/logos/bhartiartl.png',
   },
   LT: {
     symbol: 'LT',
@@ -89,6 +96,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'L&T',
     sector: 'Infrastructure',
+    logoUrl: '/images/logos/lt.png',
   },
   ITC: {
     symbol: 'ITC',
@@ -100,6 +108,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'ITC',
     sector: 'FMCG & Tobacco',
+    logoUrl: '/images/logos/itc.png',
   },
   ADANIENT: {
     symbol: 'ADANIENT',
@@ -111,6 +120,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'ADANI',
     sector: 'Energy & Airports',
+    logoUrl: '/images/logos/adanient.png',
   },
   TATAMOTORS: {
     symbol: 'TATAMOTORS',
@@ -122,6 +132,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'TATA',
     sector: 'Automobile & EV',
+    logoUrl: '/images/logos/tatamotors.png',
   },
   ETERNAL: {
     symbol: 'ETERNAL',
@@ -133,6 +144,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'ZO',
     sector: 'Consumer Tech',
+    logoUrl: '/images/logos/eternal.png',
   },
   ZOMATO: {
     symbol: 'ZOMATO',
@@ -144,6 +156,7 @@ export const STOCK_METADATA = {
     textColor: '#ffffff',
     monogram: 'ZO',
     sector: 'Consumer Tech',
+    logoUrl: '/images/logos/zomato.png',
   },
 };
 
@@ -169,6 +182,7 @@ export const getStockMeta = (nameOrSymbol) => {
     textColor: '#f1f5f9',
     monogram: sym.slice(0, 3),
     sector: 'Equity',
+    logoUrl: null,
   };
 };
 
@@ -190,23 +204,42 @@ const LogoBox = styled.div`
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   flex-shrink: 0;
   user-select: none;
+  overflow: hidden;
+  padding: 4px;
 `;
 
 export const StockLogo = ({ name, size = 42, rounded = false }) => {
   const meta = getStockMeta(name);
+  const [imgError, setImgError] = useState(false);
   const fontSize = size <= 36 ? 11 : size <= 44 ? 12 : 14;
+
+  const showImg = Boolean(meta.logoUrl && !imgError);
 
   return (
     <LogoBox
       size={size}
       rounded={rounded}
-      gradient={meta.brandGradient}
-      border={meta.border}
+      gradient={showImg ? 'rgba(255, 255, 255, 0.96)' : meta.brandGradient}
+      border={showImg ? '1px solid rgba(255, 255, 255, 0.25)' : meta.border}
       textColor={meta.textColor}
       fontSize={fontSize}
       title={`${meta.name} (${meta.code})`}
     >
-      {meta.monogram}
+      {showImg ? (
+        <img
+          src={meta.logoUrl}
+          alt={meta.name}
+          onError={() => setImgError(true)}
+          style={{
+            width: `${Math.round(size * 0.72)}px`,
+            height: `${Math.round(size * 0.72)}px`,
+            objectFit: 'contain',
+            borderRadius: rounded ? '50%' : '4px',
+          }}
+        />
+      ) : (
+        meta.monogram
+      )}
     </LogoBox>
   );
 };
