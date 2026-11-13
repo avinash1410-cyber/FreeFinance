@@ -831,18 +831,33 @@ def addToWatchlist(request, id=None):
         if not stock_id:
             return Response({'error': 'stock_id is required'}, status=status.HTTP_400_BAD_REQUEST)
 
-        stock = Stock.objects.get(id=int(stock_id))
-        cust = Customer.objects.get(user=request.user)
+        stock = None
+        if str(stock_id).isdigit():
+            stock = Stock.objects.filter(id=int(stock_id)).first()
+        if not stock:
+            stock = Stock.objects.filter(name__icontains=str(stock_id)).first()
+        if not stock:
+            return Response({'error': f'Stock "{stock_id}" does not exist'}, status=status.HTTP_404_NOT_FOUND)
+
+        cust, _ = Customer.objects.get_or_create(user=request.user)
         watchlist, created = Watchlist.objects.get_or_create(name=name, cust=cust)
 
         if watchlist.stock.filter(id=stock.id).exists():
-            return Response({'response': f'{stock.name} is already in watchlist "{name}"', 'already_exists': True}, status=status.HTTP_200_OK)
+            return Response({
+                'response': f'{stock.name} is already in watchlist "{name}"',
+                'already_exists': True,
+                'watchlist_id': watchlist.id,
+                'watchlist_name': watchlist.name
+            }, status=status.HTTP_200_OK)
 
         watchlist.stock.add(stock)
         watchlist.save()
-        return Response({'response': f'Added {stock.name} to "{name}" successfully'}, status=status.HTTP_201_CREATED)
-    except Stock.DoesNotExist:
-        return Response({'error': 'Stock does not exist'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            'response': f'Added {stock.name} to "{name}" successfully',
+            'watchlist_id': watchlist.id,
+            'watchlist_name': watchlist.name,
+            'count': watchlist.stock.count()
+        }, status=status.HTTP_201_CREATED)
     except Customer.DoesNotExist:
         return Response({'error': 'Customer does not exist'}, status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
@@ -855,11 +870,26 @@ def removeFromWatchlist(request):
     try:
         stock_id = request.data.get('stock_id')
         watchlist_id = request.data.get('watchlist_id')
-        cust = Customer.objects.get(user=request.user)
-        watchlist = Watchlist.objects.get(id=watchlist_id, cust=cust)
-        stock = Stock.objects.get(id=stock_id)
-        watchlist.stock.remove(stock)
-        return Response({'response': f'Removed {stock.name} from watchlist "{watchlist.name}"'}, status=status.HTTP_200_OK)
+        cust, _ = Customer.objects.get_or_create(user=request.user)
+
+        stock = None
+        if str(stock_id).isdigit():
+            stock = Stock.objects.filter(id=int(stock_id)).first()
+        else:
+            stock = Stock.objects.filter(name__icontains=str(stock_id)).first()
+
+        if not stock:
+            return Response({'error': 'Stock not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        if watchlist_id:
+            watchlists = Watchlist.objects.filter(id=watchlist_id, cust=cust)
+        else:
+            watchlists = Watchlist.objects.filter(cust=cust, stock=stock)
+
+        for wl in watchlists:
+            wl.stock.remove(stock)
+
+        return Response({'response': f'Removed {stock.name} from watchlist'}, status=status.HTTP_200_OK)
     except Exception as e:
         return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -868,7 +898,7 @@ def removeFromWatchlist(request):
 @permission_classes([IsAuthenticated])
 def deleteWatchlist(request, pk):
     try:
-        cust = Customer.objects.get(user=request.user)
+        cust, _ = Customer.objects.get_or_create(user=request.user)
         watchlist = Watchlist.objects.get(id=pk, cust=cust)
         watchlist_name = watchlist.name
         watchlist.delete()
@@ -883,12 +913,15 @@ def deleteWatchlist(request, pk):
 @permission_classes([IsAuthenticated])
 def myWatchlist(request, pk=None):
     try:
-        cust = Customer.objects.get(user=request.user)
-    except Customer.DoesNotExist:
+        cust, _ = Customer.objects.get_or_create(user=request.user)
+    except Exception:
         return Response([], status=status.HTTP_200_OK)
 
     if pk is None:
         watchlists = Watchlist.objects.filter(cust=cust).order_by('id')
+        if not watchlists.exists():
+            Watchlist.objects.create(name='Favorites', cust=cust)
+            watchlists = Watchlist.objects.filter(cust=cust).order_by('id')
         serializer = WatchlistSerializer(watchlists, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
     else:

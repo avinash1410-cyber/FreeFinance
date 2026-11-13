@@ -12,8 +12,12 @@ import AuthContext from '../context/AuthContext';
 import { LiveMarketContext } from '../context/LiveMarketContext';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
+import BookmarkIcon from '@mui/icons-material/Bookmark';
+import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
+import StockLogo, { getStockMeta } from '../components/StockLogo';
+import useAxios from '../utils/useAxios';
 
 export const Container = styled.div`
   display: flex;
@@ -94,25 +98,63 @@ const TickerInfo = styled.div`
   gap: 20px;
 `;
 
-const SymbolAvatar = styled.div`
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+const ExchangeCode = styled.span`
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #38bdf8;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+`;
+
+const BadgeRow = styled.div`
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  color: white;
-  font-size: 20px;
-  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+`;
+
+const SectorBadge = styled.span`
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+`;
+
+const LiveRadarBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+  }
 `;
 
 const Name = styled.h1`
   font-size: 28px;
   font-weight: 800;
   color: #f8fafc;
-  margin: 0 0 6px 0;
+  margin: 0;
   letter-spacing: -0.5px;
 `;
 
@@ -216,21 +258,25 @@ const SellBtn = styled.button`
 const WatchlistBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #cbd5e1;
+  gap: 8px;
+  background: ${({ inWatchlist }) =>
+    inWatchlist ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255, 255, 255, 0.05)'};
+  border: 1px solid
+    ${({ inWatchlist }) =>
+      inWatchlist ? '#f59e0b' : 'rgba(255, 255, 255, 0.15)'};
+  color: ${({ inWatchlist }) => (inWatchlist ? '#fbbf24' : '#cbd5e1')};
   padding: 12px 22px;
   border-radius: 10px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 15px;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    color: #f59e0b;
+    color: #fbbf24;
     border-color: #f59e0b;
-    background: rgba(245, 158, 11, 0.1);
+    background: rgba(245, 158, 11, 0.22);
+    transform: translateY(-1px);
   }
 `;
 
@@ -477,10 +523,39 @@ function ViewStock() {
   const [loading, setLoading] = useState(true);
   const [openPopup, setOpenPopup] = useState(false);
   const [actionType, setActionType] = useState(null);
+  const [inWatchlist, setInWatchlist] = useState(false);
 
   const { user } = useContext(AuthContext);
   const { getLiveQuote } = useContext(LiveMarketContext) || {};
   const navigate = useNavigate();
+  const api = useAxios();
+
+  const checkWatchlistStatus = async () => {
+    if (!user) return;
+    try {
+      const res = await api.get('/account/my_watchlist/');
+      if (Array.isArray(res.data)) {
+        const targetId = Number(stock?.id || id);
+        const targetName = stock?.name || '';
+        const found = res.data.some(
+          (wl) =>
+            wl.stock &&
+            wl.stock.some(
+              (s) => s.id === targetId || s.name === targetName || (stock?.symbol && s.symbol === stock?.symbol)
+            )
+        );
+        setInWatchlist(found);
+      }
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    if (stock && user) {
+      checkWatchlistStatus();
+    }
+  }, [stock, user]);
 
   useEffect(() => {
     const rawId = String(id || '').toLowerCase().trim();
@@ -574,38 +649,65 @@ function ViewStock() {
           </div>
         ) : stock ? (
           <>
-            <StockHero>
-              <TickerInfo>
-                <SymbolAvatar>{getTicker(stock.name)}</SymbolAvatar>
-                <div>
-                  <Name>{stock.name}</Name>
-                  <CapBadge>Market Cap: {stock.market_cap || 'Large Cap'}</CapBadge>
-                </div>
-              </TickerInfo>
+            {(() => {
+              const meta = getStockMeta(stock.name || stock.symbol || '');
+              return (
+                <>
+                  <StockHero>
+                    <TickerInfo>
+                      <StockLogo name={stock.name || stock.symbol} size={64} />
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          <Name>{meta.name}</Name>
+                          <ExchangeCode>{meta.code}</ExchangeCode>
+                        </div>
+                        <BadgeRow>
+                          <CapBadge>Market Cap: {stock.market_cap || 'Large Cap'}</CapBadge>
+                          {meta.sector && <SectorBadge>{meta.sector}</SectorBadge>}
+                          <LiveRadarBadge>LIVE NSE</LiveRadarBadge>
+                        </BadgeRow>
+                      </div>
+                    </TickerInfo>
 
-              <PriceCol>
-                <Price flash={live?.flash}>
-                  ₹{Number(currentPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </Price>
-                <Change style={{ color: isUp ? '#10b981' : '#ef4444' }}>
-                  {isUp ? <TrendingUpIcon style={{ fontSize: 18 }} /> : <TrendingDownIcon style={{ fontSize: 18 }} />}
-                  {isUp ? '+' : ''}{Number(currentPChange).toFixed(2)}% ({Number(currentChange).toFixed(2)})
-                </Change>
-              </PriceCol>
-            </StockHero>
+                    <PriceCol>
+                      <Price flash={live?.flash}>
+                        ₹{Number(currentPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </Price>
+                      <Change style={{ color: isUp ? '#10b981' : '#ef4444' }}>
+                        {isUp ? <TrendingUpIcon style={{ fontSize: 18 }} /> : <TrendingDownIcon style={{ fontSize: 18 }} />}
+                        {isUp ? '+' : ''}{Number(currentPChange).toFixed(2)}% ({Number(currentChange).toFixed(2)})
+                      </Change>
+                    </PriceCol>
+                  </StockHero>
 
-            <ActionRow>
-              <BuyBtn onClick={() => handleOpenPopup('buy')}>
-                {stock.isIndex ? `Trade Call / Long ${stock.symbol}` : 'Buy Stock'}
-              </BuyBtn>
-              <SellBtn onClick={() => handleOpenPopup('sell')}>
-                {stock.isIndex ? `Trade Put / Short ${stock.symbol}` : 'Sell Position'}
-              </SellBtn>
-              <WatchlistBtn onClick={() => handleOpenPopup('add')}>
-                <BookmarkAddOutlinedIcon style={{ fontSize: 18 }} />
-                Add to Watchlist
-              </WatchlistBtn>
-            </ActionRow>
+                  <ActionRow>
+                    <BuyBtn onClick={() => handleOpenPopup('buy')}>
+                      {stock.isIndex ? `Trade Call / Long ${stock.symbol}` : 'Buy Stock'}
+                    </BuyBtn>
+                    <SellBtn onClick={() => handleOpenPopup('sell')}>
+                      {stock.isIndex ? `Trade Put / Short ${stock.symbol}` : 'Sell Position'}
+                    </SellBtn>
+                    <WatchlistBtn
+                      inWatchlist={inWatchlist}
+                      onClick={() => handleOpenPopup('add')}
+                      title={inWatchlist ? "In Watchlist (Click to manage)" : "Add to Watchlist"}
+                    >
+                      {inWatchlist ? (
+                        <>
+                          <BookmarkIcon style={{ fontSize: 18, color: '#f59e0b' }} />
+                          <span>In Watchlist</span>
+                        </>
+                      ) : (
+                        <>
+                          <BookmarkBorderIcon style={{ fontSize: 18 }} />
+                          <span>Add to Watchlist</span>
+                        </>
+                      )}
+                    </WatchlistBtn>
+                  </ActionRow>
+                </>
+              );
+            })()}
 
             <StatsGrid>
               <StatCard>
@@ -695,9 +797,12 @@ function ViewStock() {
 
             <PopUp
               open={openPopup}
-              onClose={() => setOpenPopup(false)}
+              onClose={() => {
+                setOpenPopup(false);
+                checkWatchlistStatus();
+              }}
               actionType={actionType}
-              stockId={stock.id}
+              stockId={stock.id || stock.symbol || id}
               stock={stock}
             />
           </>

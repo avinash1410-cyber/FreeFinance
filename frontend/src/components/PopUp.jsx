@@ -733,6 +733,20 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
     if (isActionDisabled) return;
     setSubmitting(true);
     try {
+      if (actionType === 'add') {
+        const targetName = isCreatingNew
+          ? (newWatchlistName.trim() || 'Favorites')
+          : (selectedWatchlist || 'Favorites');
+
+        const response = await api.post('/account/add_to_watchlist/', {
+          stock_id: stockId,
+          name: targetName,
+        });
+        showToast(response.data?.response || `Added ${meta.name} to "${targetName}" successfully!`, 'success');
+        onClose();
+        return;
+      }
+
       if (isNaN(stockId) && stockId) {
         // Direct symbol trade for non-DB instruments
         const response = await api.post('/api/broker/order/', {
@@ -744,20 +758,6 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
           product_type: productType,
         });
         showToast(response.data?.message || `${side.toUpperCase()} order submitted successfully!`, 'success');
-        onClose();
-        return;
-      }
-
-      if (actionType === 'add') {
-        const targetName = isCreatingNew
-          ? (newWatchlistName.trim() || 'Favorites')
-          : (selectedWatchlist || 'Favorites');
-
-        const response = await api.post('/account/add_to_watchlist/', {
-          stock_id: stockId,
-          name: targetName,
-        });
-        showToast(response.data?.response || `Added ${meta.name} to "${targetName}" successfully!`, 'success');
         onClose();
         return;
       } else if (side === 'buy') {
@@ -834,42 +834,57 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
         {actionType === 'add' ? (
           <Body>
             <InputCol>
-              <InputLabel>Select Target Watchlist</InputLabel>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                <InputLabel style={{ margin: 0 }}>Select Watchlist</InputLabel>
+                <span style={{ fontSize: 11, color: '#38bdf8', fontWeight: 600 }}>
+                  Manage Watchlists
+                </span>
+              </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 8 }}>
-                {existingWatchlists.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedWatchlist(w.name);
-                      setIsCreatingNew(false);
-                    }}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      border: !isCreatingNew && selectedWatchlist === w.name
-                        ? '1px solid #10b981'
-                        : '1px solid rgba(255, 255, 255, 0.12)',
-                      background: !isCreatingNew && selectedWatchlist === w.name
-                        ? 'rgba(16, 185, 129, 0.15)'
-                        : 'rgba(255, 255, 255, 0.03)',
-                      color: !isCreatingNew && selectedWatchlist === w.name
-                        ? '#34d399'
-                        : '#94a3b8',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    📁 {w.name} ({w.stock ? w.stock.length : 0})
-                  </button>
-                ))}
+                {existingWatchlists.map((w) => {
+                  const isInThisWl = w.stock && w.stock.some((s) => s.id === Number(stockId) || s.name === stockData?.name || (meta?.symbol && s.name && s.name.includes(meta.symbol)));
+                  const isSelected = !isCreatingNew && selectedWatchlist === w.name;
+                  return (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedWatchlist(w.name);
+                        setIsCreatingNew(false);
+                      }}
+                      style={{
+                        padding: '7px 13px',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: isSelected
+                          ? '1px solid #10b981'
+                          : isInThisWl
+                          ? '1px solid rgba(245, 158, 11, 0.45)'
+                          : '1px solid rgba(255, 255, 255, 0.12)',
+                        background: isSelected
+                          ? 'rgba(16, 185, 129, 0.18)'
+                          : isInThisWl
+                          ? 'rgba(245, 158, 11, 0.1)'
+                          : 'rgba(255, 255, 255, 0.03)',
+                        color: isSelected
+                          ? '#34d399'
+                          : isInThisWl
+                          ? '#fbbf24'
+                          : '#94a3b8',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      📁 {w.name} {isInThisWl ? '(✓ Added)' : `(${w.stock ? w.stock.length : 0})`}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
                   onClick={() => setIsCreatingNew(true)}
                   style={{
-                    padding: '6px 12px',
+                    padding: '7px 13px',
                     borderRadius: '8px',
                     fontSize: '12px',
                     fontWeight: 700,
@@ -889,7 +904,7 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
               </div>
 
               {isCreatingNew && (
-                <div style={{ marginTop: 6 }}>
+                <div style={{ marginTop: 8 }}>
                   <InputLabel style={{ marginBottom: 4 }}>New Watchlist Name</InputLabel>
                   <StyledInput
                     type="text"
@@ -902,18 +917,58 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
               )}
             </InputCol>
 
-            <PrimaryButton
-              side="buy"
-              onClick={handleAction}
-              disabled={isActionDisabled}
-              style={{ marginTop: 6 }}
-            >
-              {submitting
-                ? 'Saving to Watchlist...'
-                : isCreatingNew
-                ? `Create & Add to "${newWatchlistName || 'New Watchlist'}"`
-                : `Add to "${selectedWatchlist || 'Favorites'}"`}
-            </PrimaryButton>
+            {(() => {
+              const activeWlObj = existingWatchlists.find((w) => w.name === selectedWatchlist);
+              const isAlreadyInActiveWl = !isCreatingNew && activeWlObj && activeWlObj.stock && activeWlObj.stock.some((s) => s.id === Number(stockId) || s.name === stockData?.name || (meta?.symbol && s.name && s.name.includes(meta.symbol)));
+
+              return (
+                <PrimaryButton
+                  side={isAlreadyInActiveWl ? 'sell' : 'buy'}
+                  onClick={async () => {
+                    if (isActionDisabled) return;
+                    setSubmitting(true);
+                    try {
+                      if (isAlreadyInActiveWl) {
+                        const response = await api.post('/account/remove_from_watchlist/', {
+                          stock_id: stockId,
+                          watchlist_id: activeWlObj?.id,
+                        });
+                        showToast(response.data?.response || `Removed ${meta.name} from "${selectedWatchlist}"`, 'info');
+                        onClose();
+                        return;
+                      }
+
+                      const targetName = isCreatingNew
+                        ? (newWatchlistName.trim() || 'Favorites')
+                        : (selectedWatchlist || 'Favorites');
+
+                      const response = await api.post('/account/add_to_watchlist/', {
+                        stock_id: stockId,
+                        name: targetName,
+                      });
+                      showToast(response.data?.response || `Added ${meta.name} to "${targetName}" successfully!`, 'success');
+                      onClose();
+                    } catch (error) {
+                      console.error(error);
+                      const errText = error.response?.data?.error || error.response?.data?.response || 'Could not update watchlist.';
+                      showToast(errText, 'error');
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                  disabled={isActionDisabled}
+                  style={{ marginTop: 8 }}
+                >
+                  {submitting
+                    ? 'Saving...'
+                    : isCreatingNew
+                    ? `Create & Add to "${newWatchlistName || 'New Watchlist'}"`
+                    : isAlreadyInActiveWl
+                    ? `Remove from "${selectedWatchlist}"`
+                    : `Add to "${selectedWatchlist || 'Favorites'}"`}
+                </PrimaryButton>
+              );
+            })()}
           </Body>
         ) : !isDematVerified ? (
           /* Demat Gate */
