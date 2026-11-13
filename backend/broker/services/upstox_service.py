@@ -154,6 +154,39 @@ class UpstoxBrokerService:
         return []
 
     @classmethod
+    def get_funds(cls, access_token: str, is_sandbox: bool = False) -> dict:
+        """Fetches live Demat available margin, cash, and funds directly from Upstox."""
+        if is_sandbox or not access_token:
+            return {
+                "equity": {
+                    "available_margin": 100000.0,
+                    "used_margin": 0.0,
+                    "payin_amount": 0.0,
+                    "span_margin": 0.0,
+                    "adhoc_margin": 0.0,
+                    "notional_cash": 0.0,
+                },
+                "commodity": {
+                    "available_margin": 50000.0,
+                    "used_margin": 0.0,
+                }
+            }
+
+        url = f"{UPSTOX_API_BASE}/user/get-funds-and-margin"
+        headers = {
+            "Accept": "application/json",
+            "Authorization": f"Bearer {access_token}"
+        }
+        try:
+            res = requests.get(url, headers=headers, timeout=5.0)
+            if res.status_code == 200:
+                payload = res.json()
+                return payload.get("data", {})
+            return {"error": f"Upstox Funds Error (HTTP {res.status_code}): {res.text}"}
+        except Exception as e:
+            return {"error": str(e)}
+
+    @classmethod
     def place_order(cls, access_token: str, symbol: str, quantity: int, side: str = "BUY",
                     order_type: str = "MARKET", price: float = 0.0, is_sandbox: bool = False) -> dict:
         """Places real order through Upstox or Sandbox."""

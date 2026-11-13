@@ -170,6 +170,81 @@ class BrokerHoldingsView(APIView):
         }, status=status.HTTP_200_OK)
 
 
+class BrokerSessionView(APIView):
+    """
+    Returns active Demat broker session and auto-generates JWT tokens for the frontend.
+    Allows seamless auto-login when a broker account is linked.
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        user = get_current_or_default_user(request)
+        if not user:
+            return Response({"authenticated": False}, status=status.HTTP_200_OK)
+
+        acc = UserBrokerAccount.objects.filter(user=user, is_active=True).first()
+        refresh = RefreshToken.for_user(user)
+
+        return Response({
+            "authenticated": True,
+            "user": {
+                "id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "name": acc.broker_user_name if acc else user.get_full_name() or user.username,
+            },
+            "broker": {
+                "connected": acc is not None,
+                "broker_name": acc.broker_name if acc else None,
+                "ucc": acc.broker_user_id if acc else None,
+                "name": acc.broker_user_name if acc else None,
+                "is_sandbox": acc.is_sandbox if acc else False,
+            },
+            "tokens": {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+            }
+        }, status=status.HTTP_200_OK)
+
+
+class BrokerFundsView(APIView):
+    """
+    Fetches real-time funds, cash balance, and margin directly from Upstox via official API.
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        user = get_current_or_default_user(request)
+        if not user:
+            return Response({"error": "User not authenticated"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        acc = UserBrokerAccount.objects.filter(user=user, is_active=True).first()
+        platform_balance = 0.0
+        try:
+            if hasattr(user, 'customer'):
+                platform_balance = float(user.customer.balance or 0.0)
+        except Exception:
+            pass
+
+        if not acc:
+            return Response({
+                "connected": False,
+                "platform_balance": platform_balance,
+                "funds": {}
+            }, status=status.HTTP_200_OK)
+
+        funds_data = UpstoxBrokerService.get_funds(acc.access_token, is_sandbox=acc.is_sandbox)
+        return Response({
+            "connected": True,
+            "broker": acc.broker_name,
+            "ucc": acc.broker_user_id,
+            "account_holder": acc.broker_user_name,
+            "is_sandbox": acc.is_sandbox,
+            "platform_balance": platform_balance,
+            "funds": funds_data
+        }, status=status.HTTP_200_OK)
+
+
 class BrokerOrderView(APIView):
     permission_classes = [AllowAny]
 

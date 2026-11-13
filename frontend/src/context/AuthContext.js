@@ -80,11 +80,45 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    // 1. Check if tokens passed via URL redirect
+    const params = new URLSearchParams(window.location.search);
+    const access = params.get('access');
+    const refresh = params.get('refresh');
+    if (access && refresh) {
+      const tokens = { access, refresh };
+      setAuthTokens(tokens);
+      setUser(jwt_decode(access));
+      localStorage.setItem("authTokens", JSON.stringify(tokens));
+      const url = new URL(window.location);
+      url.searchParams.delete('access');
+      url.searchParams.delete('refresh');
+      window.history.replaceState({}, document.title, url.toString());
+      setLoading(false);
+      return;
+    }
+
+    // 2. If already in localStorage, restore session
     if (authTokens) {
       setUser(jwt_decode(authTokens.access));
+      setLoading(false);
+      return;
     }
-    setLoading(false);
-  }, [authTokens, loading]);
+
+    // 3. Auto-login if a Demat broker account is active
+    fetch('/api/broker/session/')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.authenticated && data.tokens) {
+          setAuthTokens(data.tokens);
+          setUser(jwt_decode(data.tokens.access));
+          localStorage.setItem("authTokens", JSON.stringify(data.tokens));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [authTokens]);
 
   return (
     <AuthContext.Provider value={contextData}>

@@ -9,9 +9,13 @@ from .views import (
     BrokerDisconnectView,
     BrokerVerificationStatusView,
     BrokerSSOLoginRegisterView,
+    BrokerSessionView,
+    BrokerFundsView,
 )
 
 urlpatterns = [
+    path('session/', BrokerSessionView.as_view(), name='broker-session'),
+    path('funds/', BrokerFundsView.as_view(), name='broker-funds'),
     path('status/', BrokerStatusView.as_view(), name='broker-status'),
     path('verification-status/', BrokerVerificationStatusView.as_view(), name='broker-verification-status'),
     path('sso/', BrokerSSOLoginRegisterView.as_view(), name='broker-sso'),

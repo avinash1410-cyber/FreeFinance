@@ -27,6 +27,7 @@ import ClientProfile from "./pages/ClientPage";
 import SearchResult from "./components/SearchResult";
 import Indexes from "./components/indexes";
 import RAGAgentWidget from "./components/RAGAgentWidget";
+import Profile from "./pages/Profile";
 
 const App = () => {
   const [searchResults] = useState(null);
@@ -51,6 +52,7 @@ const App = () => {
                 <Route path="/register" element={<Register />} />
                 <Route path="/test" element={<MyComponent />} />
                 <Route path="/indexes" element={<Indexes />} />
+                <Route path="/profile" element={<Profile />} />
 
                 {/* Demat Verified Protected Action Routes */}
                 <Route path="/my_stocks" element={<DematProtectedRoute><MyStocks /></DematProtectedRoute>} />

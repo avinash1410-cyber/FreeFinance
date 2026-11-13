@@ -373,7 +373,7 @@ const Navbar = () => {
 
               <UserPill onClick={(e) => setUserAnchor(e.currentTarget)}>
                 <AccountCircleIcon style={{ color: isDematVerified ? '#10b981' : '#a855f7', fontSize: 22 }} />
-                <span>{user.username || 'Account'}</span>
+                <span>{dematAccount?.ucc || user.username || 'Account'}</span>
                 {isDematVerified ? (
                   <span style={{ fontSize: 10, background: 'rgba(16, 185, 129, 0.2)', color: '#10b981', padding: '2px 6px', borderRadius: 4, fontWeight: 700 }}>
                     VERIFIED
@@ -401,6 +401,10 @@ const Navbar = () => {
                   },
                 }}
               >
+                <MenuItem onClick={() => { setUserAnchor(null); navigate('/profile'); }}>
+                  <AccountCircleIcon style={{ marginRight: 10, fontSize: 18, color: '#10b981' }} />
+                  My Demat Profile & Funds
+                </MenuItem>
                 <MenuItem onClick={() => { setUserAnchor(null); navigate('/portfolio'); }}>
                   <WalletIcon style={{ marginRight: 10, fontSize: 18, color: '#38bdf8' }} />
                   Portfolio & Wallet
