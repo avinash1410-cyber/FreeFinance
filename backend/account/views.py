@@ -474,12 +474,12 @@ def sellStock(request):
 
         try:
             stock = Stock.objects.get(id=stock_id)
-            print(stock)            
-            buyorder = Order.objects.get(cust=cust, stock=stock, buy=trader, sell=False)
-            previous_quantity = buyorder.quantity
+            product_type = str(request.data.get("product_type", "delivery")).lower()
+            buyorder = Order.objects.filter(cust=cust, stock=stock, buy=trader, sell=False).first()
+            previous_quantity = buyorder.quantity if buyorder else 0
             previous_quantity = int(previous_quantity) if previous_quantity else 0
-            if (previous_quantity - quantity) < 0:
-                return Response({"response": f"You can sell max {previous_quantity} No of stocks "}, status=status.HTTP_200_OK)
+            if product_type != 'intraday' and (previous_quantity - quantity) < 0:
+                return Response({"response": f"You hold {previous_quantity} shares of {stock.name}. You cannot sell shares you do not own for Delivery (CNC)."}, status=status.HTTP_400_BAD_REQUEST)
 
             # Route execution to Exchange Matching Engine
             from stock.exchange_client import ExchangeClient
@@ -868,23 +868,61 @@ def myWatchlist(request,pk=None):
 
 
 
-@api_view(['GET',])
+@api_view(['GET'])
 @permission_classes([IsAuthenticated])
-def myStock(request,id=None):
+def myStock(request, id=None):
     if request.method == 'GET':
-        cust = Customer.objects.get(user=request.user)
-        print(cust.user.username)
-        
         try:
-            stocks = Order.objects.filter(cust=cust)
-            print(len(stocks))
-            serializer = OrderSerializer(data=stocks,many=True)
-            serializer.is_valid()
+            cust = Customer.objects.get(user=request.user)
+            stocks = Order.objects.filter(cust=cust, sell=False)
+            serializer = OrderSerializer(stocks, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        except Order.DoesNotExist:
-           return Response({'error': 'No any Order Found For You'}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
-    else:
-        return Response({'error': 'Request Method Not Allowed'}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
+        except Customer.DoesNotExist:
+            return Response([], status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+    return Response({'error': 'Request Method Not Allowed'}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def stockPosition(request, stock_id):
+    """Returns user's net holding quantity and status for a specific stock."""
+    try:
+        cust = Customer.objects.get(user=request.user)
+        buy_orders = Order.objects.filter(cust=cust, stock_id=stock_id, sell=False)
+        sell_orders = Order.objects.filter(cust=cust, stock_id=stock_id, sell=True)
+        total_bought = sum(o.quantity or 0 for o in buy_orders)
+        total_sold = sum(o.quantity or 0 for o in sell_orders)
+        net_holding = max(0, total_bought - total_sold)
+
+        # Also check linked Upstox broker holdings if active
+        broker_holding = 0
+        try:
+            from broker.models import UserBrokerAccount
+            from broker.services.upstox_service import UpstoxBrokerService
+            b_acc = UserBrokerAccount.objects.filter(user=request.user, is_active=True).first()
+            if b_acc and b_acc.access_token:
+                b_holdings = UpstoxBrokerService.get_holdings(b_acc.access_token, is_sandbox=b_acc.is_sandbox)
+                stock = Stock.objects.filter(id=stock_id).first()
+                if stock and b_holdings:
+                    for bh in b_holdings:
+                        sym = bh.get("trading_symbol", "").upper()
+                        if sym and sym in stock.name.upper():
+                            broker_holding += bh.get("quantity", 0)
+        except Exception:
+            pass
+
+        total_holding = max(net_holding, broker_holding)
+
+        return Response({
+            "stock_id": stock_id,
+            "holding_quantity": total_holding,
+            "platform_holding": net_holding,
+            "broker_holding": broker_holding,
+        }, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"stock_id": stock_id, "holding_quantity": 0, "error": str(e)}, status=status.HTTP_200_OK)
 
 
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import styled, { keyframes, css } from 'styled-components';
 import useAxios from "../utils/useAxios";
 import { useToast } from "../context/ToastContext";
@@ -11,6 +12,9 @@ import FlashOnIcon from '@mui/icons-material/FlashOn';
 import LaunchIcon from '@mui/icons-material/Launch';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: scale(0.97) translateY(8px); }
@@ -182,7 +186,7 @@ const Body = styled.div`
   padding: 20px 22px 24px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 `;
 
 const ProductPillsRow = styled.div`
@@ -235,11 +239,32 @@ const InputLabel = styled.div`
   justify-content: space-between;
 `;
 
+const HoldingTag = styled.span`
+  font-size: 11px;
+  color: #94a3b8;
+  cursor: ${({ canClick }) => (canClick ? 'pointer' : 'default')};
+  user-select: none;
+
+  strong {
+    color: ${({ hasShares }) => (hasShares ? '#10b981' : '#f87171')};
+    font-weight: 700;
+  }
+
+  ${({ canClick }) =>
+    canClick &&
+    css`
+      &:hover strong {
+        text-decoration: underline;
+        color: #38bdf8;
+      }
+    `}
+`;
+
 const StyledInput = styled.input`
   width: 100%;
   padding: 11px 13px;
   background: #0b1120;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid ${({ hasError }) => (hasError ? '#ef4444' : 'rgba(255, 255, 255, 0.12)')};
   border-radius: 10px;
   color: #f8fafc;
   font-size: 14px;
@@ -249,7 +274,7 @@ const StyledInput = styled.input`
   transition: border-color 0.2s ease;
 
   &:focus {
-    border-color: #38bdf8;
+    border-color: ${({ hasError }) => (hasError ? '#ef4444' : '#38bdf8')};
   }
 
   &:disabled {
@@ -359,10 +384,66 @@ const TypeBtn = styled.button`
   transition: all 0.15s ease;
 `;
 
+const AlertCard = styled.div`
+  background: ${({ type }) =>
+    type === 'error'
+      ? 'rgba(239, 68, 68, 0.12)'
+      : type === 'warning'
+      ? 'rgba(245, 158, 11, 0.12)'
+      : 'rgba(56, 189, 248, 0.10)'};
+  border: 1px solid
+    ${({ type }) =>
+      type === 'error'
+        ? 'rgba(239, 68, 68, 0.35)'
+        : type === 'warning'
+        ? 'rgba(245, 158, 11, 0.35)'
+        : 'rgba(56, 189, 248, 0.35)'};
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const AlertTitle = styled.div`
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: ${({ type }) =>
+    type === 'error' ? '#f87171' : type === 'warning' ? '#fbbf24' : '#38bdf8'};
+`;
+
+const AlertDesc = styled.div`
+  font-size: 12px;
+  line-height: 1.45;
+  color: #cbd5e1;
+
+  strong {
+    color: #f8fafc;
+  }
+`;
+
+const DepositLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #38bdf8;
+  text-decoration: underline;
+  margin-top: 3px;
+
+  &:hover {
+    color: #7dd3fc;
+  }
+`;
+
 const FooterBox = styled.div`
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   padding-top: 14px;
-  margin-top: 4px;
+  margin-top: 2px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -387,7 +468,7 @@ const BalanceLabel = styled.span`
 const ApproxReq = styled.span`
   color: #94a3b8;
   .val {
-    color: #f1f5f9;
+    color: ${({ hasFundDeficit }) => (hasFundDeficit ? '#f87171' : '#f1f5f9')};
     font-weight: 800;
     font-size: 15px;
     margin-left: 4px;
@@ -400,26 +481,32 @@ const PrimaryButton = styled.button`
   border-radius: 10px;
   border: none;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
   cursor: pointer;
   color: white;
   transition: all 0.2s ease;
   letter-spacing: 0.5px;
-  background: ${({ side }) =>
-    side === 'buy'
+  background: ${({ side, disabled }) =>
+    disabled
+      ? '#334155'
+      : side === 'buy'
       ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
       : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'};
 
   &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 16px -4px ${({ side }) =>
-      side === 'buy' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(239, 68, 68, 0.4)'};
+    transform: ${({ disabled }) => (disabled ? 'none' : 'translateY(-1px)')};
+    box-shadow: ${({ side, disabled }) =>
+      disabled
+        ? 'none'
+        : side === 'buy'
+        ? '0 8px 16px -4px rgba(16, 185, 129, 0.4)'
+        : '0 8px 16px -4px rgba(239, 68, 68, 0.4)'};
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.65;
     cursor: not-allowed;
-    transform: none;
+    color: #94a3b8;
   }
 `;
 
@@ -471,6 +558,8 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
   const [quantity, setQuantity] = useState('1');
   const [limitPrice, setLimitPrice] = useState('');
   const [watchlistName, setWatchlistName] = useState('Favorites');
+  const [holdingQuantity, setHoldingQuantity] = useState(0);
+  const [loadingPosition, setLoadingPosition] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [verifying, setVerifying] = useState(false);
 
@@ -503,6 +592,25 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
     }
   }, [open, stock, stockId, api]);
 
+  // Fetch user holding quantity for this specific stock
+  useEffect(() => {
+    if (!open || !stockId) return;
+    setLoadingPosition(true);
+    api
+      .get(`/account/position/${stockId}/`)
+      .then((res) => {
+        if (res.data && typeof res.data.holding_quantity === 'number') {
+          setHoldingQuantity(res.data.holding_quantity);
+        }
+      })
+      .catch(() => {
+        setHoldingQuantity(0);
+      })
+      .finally(() => {
+        setLoadingPosition(false);
+      });
+  }, [open, stockId, api]);
+
   if (!open) return null;
 
   // Metadata & Live Pricing: Directly bound to real-time ticks
@@ -517,27 +625,94 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
   const isUp = pChange >= 0;
   const flash = currentTick?.flash || liveQuote?.flash;
 
-  // Valuation Calculation:
-  // When Market, price is current live market price (updates in real-time with tick feed)
-  // When Limit, price is custom user entered limit price
-  const effectivePrice = orderType === 'MARKET' ? currentMarketPrice : (parseFloat(limitPrice) || 0);
-  const numericQty = parseFloat(quantity) || 0;
-  const estimatedTotal = (numericQty * effectivePrice).toFixed(2);
+  // Valuation & Margin Requirement:
+  const numericQty = Math.max(0, parseInt(quantity) || 0);
+  const effectivePrice = orderType === 'MARKET' ? currentMarketPrice : (parseFloat(limitPrice) || currentMarketPrice || 0);
+  const orderValuation = numericQty * effectivePrice;
 
   // Available Cash Margin
   const availableBalance = dematFunds?.availableMargin ?? dematFunds?.platformBalance ?? 0;
 
+  // Required Funds / Margin:
+  // - BUY Delivery: 100% full cash payment
+  // - BUY Intraday: 20% margin (5x leverage)
+  // - SELL Delivery: ₹0 cash needed, BUT user MUST have shares in Demat!
+  // - SELL Intraday (Short): 20% intraday cash margin required (SEBI intraday rules)
+  let requiredFunds = 0;
+  let marginRatio = 1.0;
+
+  if (side === 'buy') {
+    if (productType === 'delivery') {
+      requiredFunds = orderValuation;
+      marginRatio = 1.0;
+    } else {
+      requiredFunds = orderValuation * 0.20; // 20% margin
+      marginRatio = 0.20;
+    }
+  } else if (side === 'sell') {
+    if (productType === 'delivery') {
+      requiredFunds = 0; // Selling own shares
+      marginRatio = 0.0;
+    } else {
+      requiredFunds = orderValuation * 0.20; // 20% intraday short margin
+      marginRatio = 0.20;
+    }
+  }
+
+  const hasFundDeficit = requiredFunds > availableBalance;
+  const fundDeficit = Math.max(0, requiredFunds - availableBalance);
+
+  // Validation rules for SELL
+  const hasZeroHoldings = holdingQuantity === 0;
+  const exceedsHoldings = numericQty > holdingQuantity;
+  const isDeliverySellBlocked = side === 'sell' && productType === 'delivery' && (hasZeroHoldings || exceedsHoldings);
+  const isIntradaySellBlocked = side === 'sell' && productType === 'intraday' && hasFundDeficit;
+  const isBuyBlocked = side === 'buy' && hasFundDeficit;
+
+  const isActionDisabled = submitting || numericQty <= 0 || isDeliverySellBlocked || isIntradaySellBlocked || isBuyBlocked;
+
+  // Action Button Text
+  let actionBtnText = side === 'buy' ? 'Buy' : 'Sell';
+  if (submitting) {
+    actionBtnText = 'Placing Order...';
+  } else if (side === 'sell') {
+    if (productType === 'delivery') {
+      if (hasZeroHoldings) {
+        actionBtnText = 'Cannot Sell (0 Shares in Demat)';
+      } else if (exceedsHoldings) {
+        actionBtnText = `Exceeds Holdings (Max ${holdingQuantity} Qty)`;
+      } else {
+        actionBtnText = `Sell ${numericQty} Shares (Delivery CNC)`;
+      }
+    } else {
+      // Intraday Sell
+      if (hasFundDeficit) {
+        actionBtnText = `Insufficient Margin (Need ₹${fundDeficit.toFixed(2)} more)`;
+      } else {
+        actionBtnText = `Short Sell ${numericQty} Shares (Intraday MIS)`;
+      }
+    }
+  } else if (side === 'buy') {
+    if (hasFundDeficit) {
+      actionBtnText = `Insufficient Funds (Need ₹${fundDeficit.toFixed(2)} more)`;
+    } else {
+      actionBtnText = `Buy ${numericQty} Shares (${productType === 'delivery' ? 'Delivery CNC' : 'Intraday MIS'})`;
+    }
+  }
+
   const handleAction = async () => {
+    if (isActionDisabled) return;
     setSubmitting(true);
     try {
       if (isNaN(stockId) && stockId) {
         // Direct symbol trade for non-DB instruments
         const response = await api.post('/api/broker/order/', {
           symbol: String(stockId).toUpperCase(),
-          quantity: parseInt(quantity) || 1,
+          quantity: numericQty,
           side: side.toUpperCase(),
           price: orderType === 'LIMIT' ? parseFloat(limitPrice) : 0,
           order_type: orderType,
+          product_type: productType,
         });
         showToast(response.data?.message || `${side.toUpperCase()} order submitted successfully!`, 'success');
         onClose();
@@ -553,27 +728,29 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
       } else if (side === 'buy') {
         const payload = {
           stock_id: stockId,
-          quantity: parseInt(quantity) || 1,
+          quantity: numericQty,
           order_price: orderType === 'LIMIT' ? parseFloat(limitPrice) : 0,
+          product_type: productType,
         };
         if (client_id) {
           payload.client = true;
           payload.client_id = client_id;
         }
         const response = await api.post('/account/buy_stock/', payload);
-        showToast(response.data?.response || `Buy order executed successfully for ${quantity || 1} shares`, 'success');
+        showToast(response.data?.response || `Buy order executed successfully for ${numericQty} shares`, 'success');
       } else if (side === 'sell') {
         const payload = {
           stock_id: stockId,
-          quantity: parseInt(quantity) || 1,
+          quantity: numericQty,
           order_price: orderType === 'LIMIT' ? parseFloat(limitPrice) : 0,
+          product_type: productType,
         };
         if (client_id) {
           payload.client = true;
           payload.client_id = client_id;
         }
         const response = await api.post('/account/sell_stock/', payload);
-        showToast(response.data?.response || `Sell order executed successfully for ${quantity || 1} shares`, 'success');
+        showToast(response.data?.response || `Sell order executed successfully for ${numericQty} shares`, 'success');
       }
       onClose();
     } catch (error) {
@@ -701,7 +878,7 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
                   onClick={() => setProductType('intraday')}
                   type="button"
                 >
-                  Intraday <span className="sub">MIS</span>
+                  Intraday <span className="sub">MIS (5x)</span>
                 </ProductPill>
                 <ProductPill
                   active={false}
@@ -717,12 +894,27 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
               <FormGrid>
                 {/* Quantity */}
                 <InputCol>
-                  <InputLabel>Qty NSE</InputLabel>
+                  <InputLabel>
+                    <span>Qty NSE</span>
+                    <HoldingTag
+                      hasShares={holdingQuantity > 0}
+                      canClick={holdingQuantity > 0 && side === 'sell'}
+                      onClick={() => {
+                        if (holdingQuantity > 0 && side === 'sell') {
+                          setQuantity(String(holdingQuantity));
+                        }
+                      }}
+                      title={side === 'sell' && holdingQuantity > 0 ? "Click to set max holding quantity" : "Shares currently held in Demat"}
+                    >
+                      Holding: <strong>{holdingQuantity} qty</strong>
+                    </HoldingTag>
+                  </InputLabel>
                   <StyledInput
                     type="number"
                     min="1"
                     placeholder="1"
                     value={quantity}
+                    hasError={isDeliverySellBlocked && !hasZeroHoldings}
                     onChange={(e) => setQuantity(e.target.value)}
                     autoFocus
                   />
@@ -787,6 +979,76 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
                 </InputCol>
               </FormGrid>
 
+              {/* Dynamic Alerts / Conditions */}
+              {side === 'sell' && productType === 'delivery' && hasZeroHoldings && (
+                <AlertCard type="error">
+                  <AlertTitle type="error">
+                    <ErrorOutlineIcon style={{ fontSize: 16 }} />
+                    Zero Demat Holdings Available to Sell
+                  </AlertTitle>
+                  <AlertDesc>
+                    You currently hold <strong>0 shares</strong> of {meta.name} in your Demat account. You cannot place a <strong>Delivery (CNC)</strong> sell order without owning shares.
+                    <br />
+                    Switch to <strong>Intraday (MIS)</strong> above if you wish to place an intraday short-sell position.
+                  </AlertDesc>
+                </AlertCard>
+              )}
+
+              {side === 'sell' && productType === 'delivery' && !hasZeroHoldings && exceedsHoldings && (
+                <AlertCard type="warning">
+                  <AlertTitle type="warning">
+                    <WarningAmberIcon style={{ fontSize: 16 }} />
+                    Order Exceeds Available Holdings
+                  </AlertTitle>
+                  <AlertDesc>
+                    You hold <strong>{holdingQuantity} shares</strong> of {meta.name}, but entered <strong>{numericQty} shares</strong>. Please reduce order quantity.
+                  </AlertDesc>
+                </AlertCard>
+              )}
+
+              {side === 'sell' && productType === 'intraday' && (
+                hasFundDeficit ? (
+                  <AlertCard type="error">
+                    <AlertTitle type="error">
+                      <ErrorOutlineIcon style={{ fontSize: 16 }} />
+                      Insufficient Intraday Short Margin
+                    </AlertTitle>
+                    <AlertDesc>
+                      Intraday short-selling {numericQty} shares requires a minimum margin of <strong>₹{requiredFunds.toFixed(2)}</strong> (20%), but your available Demat cash balance is <strong>₹{availableBalance.toFixed(2)}</strong>.
+                    </AlertDesc>
+                    <DepositLink to="/profile">
+                      <AccountBalanceWalletOutlinedIcon style={{ fontSize: 14 }} />
+                      Add ₹{fundDeficit.toFixed(2)} to Upstox Demat Account →
+                    </DepositLink>
+                  </AlertCard>
+                ) : (
+                  <AlertCard type="info">
+                    <AlertTitle type="info">
+                      ⚡ Intraday Short Position Margin OK
+                    </AlertTitle>
+                    <AlertDesc>
+                      Intraday margin of <strong>₹{requiredFunds.toFixed(2)}</strong> (20%) will be blocked from your Demat cash (Balance: ₹{availableBalance.toFixed(2)}). Must square-off by 3:20 PM.
+                    </AlertDesc>
+                  </AlertCard>
+                )
+              )}
+
+              {side === 'buy' && hasFundDeficit && (
+                <AlertCard type="error">
+                  <AlertTitle type="error">
+                    <ErrorOutlineIcon style={{ fontSize: 16 }} />
+                    Insufficient Demat Cash Balance
+                  </AlertTitle>
+                  <AlertDesc>
+                    This {productType === 'delivery' ? 'Delivery (CNC)' : 'Intraday (MIS)'} buy order requires <strong>₹{requiredFunds.toFixed(2)}</strong> ({productType === 'delivery' ? '100% Cash' : '20% Margin'}), but your available Demat cash is <strong>₹{availableBalance.toFixed(2)}</strong>.
+                  </AlertDesc>
+                  <DepositLink to="/profile">
+                    <AccountBalanceWalletOutlinedIcon style={{ fontSize: 14 }} />
+                    Deposit ₹{fundDeficit.toFixed(2)} via Upstox →
+                  </DepositLink>
+                </AlertCard>
+              )}
+
               {/* Footer Margin & Approx Req */}
               <FooterBox>
                 <FooterBalanceRow>
@@ -799,23 +1061,32 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
                       })}
                     </span>
                   </BalanceLabel>
-                  <ApproxReq>
-                    Approx req.:
-                    <span className="val">
-                      ₹{Number(estimatedTotal).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </span>
+                  <ApproxReq hasFundDeficit={hasFundDeficit}>
+                    {side === 'sell' && productType === 'delivery' ? (
+                      <>
+                        Holding avail.:
+                        <span className="val">{holdingQuantity} shares</span>
+                      </>
+                    ) : (
+                      <>
+                        {productType === 'intraday' ? 'Margin req. (5x):' : 'Approx req.:'}
+                        <span className="val">
+                          ₹{Number(requiredFunds).toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </span>
+                      </>
+                    )}
                   </ApproxReq>
                 </FooterBalanceRow>
 
-                <PrimaryButton side={side} onClick={handleAction} disabled={submitting}>
-                  {submitting
-                    ? 'Placing Order...'
-                    : side === 'buy'
-                    ? 'Buy'
-                    : 'Sell'}
+                <PrimaryButton
+                  side={side}
+                  onClick={handleAction}
+                  disabled={isActionDisabled}
+                >
+                  {actionBtnText}
                 </PrimaryButton>
               </FooterBox>
             </Body>
