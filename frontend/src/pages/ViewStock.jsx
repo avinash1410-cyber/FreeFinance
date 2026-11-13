@@ -698,6 +698,7 @@ function ViewStock() {
               onClose={() => setOpenPopup(false)}
               actionType={actionType}
               stockId={stock.id}
+              stock={stock}
             />
           </>
         ) : (

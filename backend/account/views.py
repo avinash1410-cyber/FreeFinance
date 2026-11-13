@@ -263,13 +263,19 @@ def buyStock(request):
             }, status=status.HTTP_403_FORBIDDEN)
 
         stock_id = request.data.get("stock_id")
-        order_price = int(request.data.get("order_price", 0))
-        quantity= int(request.data.get("quantity", 0))
+        try:
+            order_price = float(request.data.get("order_price") or 0)
+        except (ValueError, TypeError):
+            order_price = 0.0
+        try:
+            quantity = int(float(request.data.get("quantity") or 0))
+        except (ValueError, TypeError):
+            quantity = 0
         client = request.data.get("client")
         client_id = request.data.get("client_id")
         cust = None
         trader = None
-        amount=quantity*order_price
+        amount = round(quantity * order_price, 2)
         if client:
             try:
                 cust = Customer.objects.get(id=client_id)
@@ -346,19 +352,19 @@ def buyStock(request):
                 order.quantity = previous_quantity + quantity
                 previous_amount = order.amount
                 previous_amount = int(previous_amount) if previous_amount else 0
-                order.amount = previous_amount + amount
-                avg_price = (previous_amount + amount) // (previous_quantity + quantity)
+                order.amount = int(round(previous_amount + amount))
+                avg_price = int(round((previous_amount + amount) / (previous_quantity + quantity)))
                 order.orderPrice = avg_price
                 order.save()
             except Order.DoesNotExist:
                 print("Have to Create a new Order")
                 order = Order.objects.create(
                     quantity=quantity,
-                    amount=amount,
+                    amount=int(round(amount)),
                     cust=cust,
                     stock=stock,
                     buy=trader,
-                    orderPrice=executed_price
+                    orderPrice=int(round(float(executed_price)))
                 )
 
             if client:
@@ -426,13 +432,19 @@ def sellStock(request):
             }, status=status.HTTP_403_FORBIDDEN)
 
         stock_id = request.data.get("stock_id")
-        order_price = int(request.data.get("order_price", 0))
-        quantity= int(request.data.get("quantity", 0))
+        try:
+            order_price = float(request.data.get("order_price") or 0)
+        except (ValueError, TypeError):
+            order_price = 0.0
+        try:
+            quantity = int(float(request.data.get("quantity") or 0))
+        except (ValueError, TypeError):
+            quantity = 0
         client = request.data.get("client")
         client_id = request.data.get("client_id")
         cust = None
         trader = None
-        amount=quantity*order_price
+        amount = round(quantity * order_price, 2)
 
         if client:
             try:
@@ -509,11 +521,11 @@ def sellStock(request):
             print("Have to Create a new Order")
             order = Order.objects.create(
                 quantity=quantity,
-                amount=amount,
+                amount=int(round(amount)),
                 cust=cust,
                 stock=stock,
                 buy=trader,
-                orderPrice=executed_price,
+                orderPrice=int(round(float(executed_price))),
                 sell=True
             )
 

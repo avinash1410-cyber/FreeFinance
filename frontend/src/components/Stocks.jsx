@@ -419,6 +419,7 @@ const Stocks = () => {
   const [sortBy, setSortBy] = useState('cap_desc'); // 'cap_desc', 'cap_asc', 'gain_desc', 'price_desc'
   const [openPopup, setOpenPopup] = useState(false);
   const [selectedStock, setSelectedStock] = useState(null);
+  const [selectedStockObj, setSelectedStockObj] = useState(null);
   const [actionType, setActionType] = useState(null);
   const [clientId, setClientId] = useState(null);
   const [candleSeries, setCandleSeries] = useState({});
@@ -483,7 +484,9 @@ const Stocks = () => {
       navigate('/login');
       return;
     }
+    const found = stocks.find((s) => s.id === stockId);
     setSelectedStock(stockId);
+    setSelectedStockObj(found || null);
     setActionType(type);
     setOpenPopup(true);
   };
@@ -682,6 +685,7 @@ const Stocks = () => {
         onClose={() => setOpenPopup(false)}
         actionType={actionType}
         stockId={selectedStock}
+        stock={selectedStockObj}
         client_id={clientId}
       />
     </Container>

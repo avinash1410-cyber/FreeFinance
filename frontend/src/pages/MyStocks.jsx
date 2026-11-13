@@ -119,6 +119,7 @@ const MyStocks = () => {
   const [loading, setLoading] = useState(true);
   const [openPopup, setOpenPopup] = useState(false);
   const [selectedStockId, setSelectedStockId] = useState(null);
+  const [selectedStockObj, setSelectedStockObj] = useState(null);
   const [actionType, setActionType] = useState(null);
 
   const { user } = useContext(AuthContext);
@@ -145,8 +146,9 @@ const MyStocks = () => {
     fetchData();
   }, [api, user, navigate]);
 
-  const handleAction = (stockId, type) => {
+  const handleAction = (stockId, type, stockObj = null) => {
     setSelectedStockId(stockId);
+    setSelectedStockObj(stockObj);
     setActionType(type);
     setOpenPopup(true);
   };
@@ -205,10 +207,10 @@ const MyStocks = () => {
                       {o.buy?.cust?.user?.username ? `@${o.buy.cust.user.username}` : 'Direct Trade'}
                     </Td>
                     <Td style={{ textAlign: 'right' }}>
-                      <ActionBtn onClick={() => handleAction(o.stock?.id, 'buy')}>
+                      <ActionBtn onClick={() => handleAction(o.stock?.id, 'buy', o.stock)}>
                         Buy
                       </ActionBtn>
-                      <ActionBtn sell onClick={() => handleAction(o.stock?.id, 'sell')}>
+                      <ActionBtn sell onClick={() => handleAction(o.stock?.id, 'sell', o.stock)}>
                         Sell
                       </ActionBtn>
                     </Td>
@@ -229,6 +231,7 @@ const MyStocks = () => {
           onClose={() => setOpenPopup(false)}
           actionType={actionType}
           stockId={selectedStockId}
+          stock={selectedStockObj}
         />
       </Content>
 

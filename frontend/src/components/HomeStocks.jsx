@@ -236,6 +236,7 @@ const HomeStocks = () => {
   const [loading, setLoading] = useState(true);
   const [openPopup, setOpenPopup] = useState(false);
   const [selectedStock, setSelectedStock] = useState(null);
+  const [selectedStockObj, setSelectedStockObj] = useState(null);
   const [actionType, setActionType] = useState(null);
 
   const { hitRequest } = useApiRequest();
@@ -264,7 +265,9 @@ const HomeStocks = () => {
       navigate('/login');
       return;
     }
+    const found = stocks.find((s) => s.id === stockId);
     setSelectedStock(stockId);
+    setSelectedStockObj(found || null);
     setActionType(type);
     setOpenPopup(true);
   };
@@ -348,6 +351,7 @@ const HomeStocks = () => {
         onClose={() => setOpenPopup(false)}
         actionType={actionType}
         stockId={selectedStock}
+        stock={selectedStockObj}
       />
     </SectionContainer>
   );

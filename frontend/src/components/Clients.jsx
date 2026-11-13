@@ -27,6 +27,7 @@ const Clients = () => {
   const { hitRequest } = useApiRequest();
   const [openPopup, setOpenPopup] = useState(false);
   const [selectedStock, setSelectedStock] = useState(null);
+  const [selectedStockObj, setSelectedStockObj] = useState(null);
   const [actionType, setActionType] = useState(null);
 
   useEffect(() => {
@@ -42,7 +43,9 @@ const Clients = () => {
   }, []);
 
   const handleOpenPopup = (stockId, type) => {
+    const found = Array.isArray(stocks) ? stocks.find((s) => s.id === stockId) : null;
     setSelectedStock(stockId);
+    setSelectedStockObj(found || null);
     setActionType(type);
     setOpenPopup(true);
   };
@@ -78,7 +81,13 @@ const Clients = () => {
         ))
       )}
 
-      <PopUp open={openPopup} onClose={handleClosePopup} actionType={actionType} stockId={selectedStock} />
+      <PopUp
+        open={openPopup}
+        onClose={handleClosePopup}
+        actionType={actionType}
+        stockId={selectedStock}
+        stock={selectedStockObj}
+      />
 
     </Flex>
   );
