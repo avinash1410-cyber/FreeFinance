@@ -12,7 +12,44 @@ export const DematVerificationProvider = ({ children }) => {
   const { user } = useContext(AuthContext);
   const [isDematVerified, setIsDematVerified] = useState(false);
   const [dematAccount, setDematAccount] = useState(null);
+  const [dematFunds, setDematFunds] = useState({ availableMargin: 0, usedMargin: 0, payinAmount: 0 });
   const [loading, setLoading] = useState(true);
+  const [loadingFunds, setLoadingFunds] = useState(false);
+
+  const fetchFunds = useCallback(async () => {
+    try {
+      setLoadingFunds(true);
+      const res = await axios.get('/api/broker/funds/');
+      if (res.data && res.data.funds) {
+        const equity = res.data.funds.equity || {};
+        const newMargin = Number(equity.available_margin || 0);
+        const newUsed = Number(equity.used_margin || 0);
+        const newPayin = Number(equity.payin_amount || 0);
+
+        setDematFunds((prev) => {
+          // If funds increased from previous value, user just deposited money!
+          if (prev && prev.availableMargin < newMargin && prev.availableMargin >= 0) {
+            console.log(`[Upstox] Deposit detected! New Available Margin: ₹${newMargin}`);
+          }
+          return {
+            availableMargin: newMargin,
+            usedMargin: newUsed,
+            payinAmount: newPayin,
+            equity: equity,
+            commodity: res.data.funds.commodity || {},
+            platformBalance: res.data.platform_balance || 0,
+            accountHolder: res.data.account_holder,
+            broker: res.data.broker,
+            ucc: res.data.ucc,
+          };
+        });
+      }
+    } catch (e) {
+      console.warn('[DematVerification] Could not fetch live funds:', e);
+    } finally {
+      setLoadingFunds(false);
+    }
+  }, []);
 
   const checkVerification = useCallback(async () => {
     try {
@@ -24,7 +61,8 @@ export const DematVerificationProvider = ({ children }) => {
       const res = await axios.get('/api/broker/verification-status/', { headers });
 
       if (res.data) {
-        setIsDematVerified(Boolean(res.data.is_demat_verified));
+        const verified = Boolean(res.data.is_demat_verified);
+        setIsDematVerified(verified);
         setDematAccount({
           broker: res.data.broker_name,
           ucc: res.data.ucc,
@@ -32,6 +70,10 @@ export const DematVerificationProvider = ({ children }) => {
           isTrader: res.data.is_trader,
           isTraderVerified: res.data.is_trader_verified,
         });
+
+        if (verified) {
+          fetchFunds();
+        }
       }
     } catch (err) {
       console.warn('[DematVerification] Could not fetch status, defaulting to view-only mode.');
@@ -40,11 +82,28 @@ export const DematVerificationProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchFunds]);
 
+  // Window focus listener and periodic polling for real-time fund deposits
   useEffect(() => {
     checkVerification();
-  }, [user, checkVerification]);
+
+    // Auto-refresh funds whenever user switches back to this tab
+    const handleFocus = () => {
+      fetchFunds();
+    };
+    window.addEventListener('focus', handleFocus);
+
+    // Poll every 15 seconds to detect live Upstox deposits in background
+    const interval = setInterval(() => {
+      fetchFunds();
+    }, 15000);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      clearInterval(interval);
+    };
+  }, [user, checkVerification, fetchFunds]);
 
   const connectSandbox = async () => {
     try {
@@ -88,9 +147,12 @@ export const DematVerificationProvider = ({ children }) => {
   const value = {
     isDematVerified,
     dematAccount,
+    dematFunds,
+    loadingFunds,
     loading,
     viewOnly: !isDematVerified,
     checkVerification,
+    fetchFunds,
     connectSandbox,
     connectLiveUpstox,
     disconnectBroker,

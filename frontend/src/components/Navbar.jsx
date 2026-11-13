@@ -220,6 +220,35 @@ const UserPill = styled.div`
   }
 `;
 
+const DematBalancePill = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #10b981;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: #10b981;
+    transform: translateY(-1px);
+  }
+
+  span.tag {
+    font-size: 9px;
+    background: rgba(16, 185, 129, 0.2);
+    padding: 2px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+`;
+
 const EarnBtn = styled.button`
   background: rgba(245, 158, 11, 0.15);
   border: 1px solid rgba(245, 158, 11, 0.3);
@@ -255,7 +284,7 @@ const Navbar = () => {
   const location = useLocation();
   const { user, logoutUser } = useContext(AuthContext);
   const { showToast } = useToast();
-  const { isDematVerified, dematAccount } = useDematVerification();
+  const { isDematVerified, dematAccount, dematFunds } = useDematVerification();
   const api = useAxios();
 
   const fetchNotifications = useCallback(async () => {
@@ -370,6 +399,14 @@ const Navbar = () => {
                   <NotificationsIcon />
                 </Badge>
               </IconButton>
+
+              {isDematVerified && (
+                <DematBalancePill onClick={() => navigate('/profile')} title="Live Upstox Demat Funds. Click to view profile.">
+                  <WalletIcon style={{ fontSize: 16 }} />
+                  <span>₹{Number(dematFunds?.availableMargin || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  <span className="tag">UPSTOX</span>
+                </DematBalancePill>
+              )}
 
               <UserPill onClick={(e) => setUserAnchor(e.currentTarget)}>
                 <AccountCircleIcon style={{ color: isDematVerified ? '#10b981' : '#a855f7', fontSize: 22 }} />

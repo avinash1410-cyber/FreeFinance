@@ -175,6 +175,36 @@ const InfoRow = styled.div`
   }
 `;
 
+const DepositGuideBox = styled.div`
+  margin-top: 18px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px dashed rgba(56, 189, 248, 0.3);
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 12px;
+  color: #cbd5e1;
+
+  h4 {
+    margin: 0 0 8px;
+    color: #38bdf8;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  ol {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  a {
+    color: #38bdf8;
+    text-decoration: underline;
+  }
+`;
+
 const ActionButton = styled.button`
   background: ${({ primary }) => (primary ? '#10b981' : 'rgba(255, 255, 255, 0.08)')};
   color: ${({ primary }) => (primary ? '#000000' : '#ffffff')};
@@ -314,6 +344,16 @@ const Profile = () => {
                 <span className="val" style={{ color: '#10b981' }}>Live Real-Money Trading Active</span>
               </InfoRow>
             </div>
+
+            <DepositGuideBox>
+              <h4>💡 How to Add Money to your Upstox Demat Account:</h4>
+              <ol>
+                <li>Open the official <strong>Upstox App</strong> on your phone (or visit <a href="https://pro.upstox.com/" target="_blank" rel="noreferrer">pro.upstox.com</a>).</li>
+                <li>Go to <strong>Account</strong> &gt; <strong>Funds</strong> &gt; <strong>Add Funds</strong>.</li>
+                <li>Deposit your desired amount using <strong>instant UPI (GPay, PhonePe, Paytm)</strong> or NetBanking.</li>
+                <li>Switch back to this tab—FreeFinance automatically detects your deposit and updates your live cash margin instantly!</li>
+              </ol>
+            </DepositGuideBox>
           </Card>
 
           {/* Column 2: FreeFinance Platform & Quick Actions */}
