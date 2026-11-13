@@ -17,6 +17,8 @@ urlpatterns = [
     path('position/<int:stock_id>/', stockPosition),
     path('create_watchlist/', createWatchlist),
     path('add_to_watchlist/', addToWatchlist),
+    path('remove_from_watchlist/', removeFromWatchlist),
+    path('delete_watchlist/<int:pk>/', deleteWatchlist),
     # path('sell_options/', sellOption),
     # path('buy_options/', buyOption),
     path('search/',search_trader),

@@ -798,73 +798,106 @@ def redis_status_view(request):
 
 
 
-@api_view(['POST',])
+@api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def createWatchlist(request):
-    name=request.data['name']
-    print(name)
-    cust = Customer.objects.get(user=request.user)            
-    try:
-        watchlist=Watchlist.objects.get(name=name,cust=cust)
-        return Response({'response': 'Watchlist With Same Name Already Present'}, status=status.HTTP_201_CREATED)
-    except Watchlist.DoesNotExist:
-        watchlist = Watchlist.objects.create(name=name,cust=cust)
-        return Response({'response': 'Watchlist Created'}, status=status.HTTP_201_CREATED)
-
-
-
-
-
-
-@api_view(['POST',])
-@permission_classes([IsAuthenticated])
-def addToWatchlist(request,id=None):
-    if request.method == 'POST':
-        try:
-            # Get the Stock and User objects
-            stock_id=int(request.data['stock_id'])
-            name=request.data['name']
-            stock = Stock.objects.get(id=stock_id)
-            cust = Customer.objects.get(user=request.user)            
-            try:
-                watchlist=Watchlist.objects.get(name=name,cust=cust)    
-            except Watchlist.DoesNotExist:
-                watchlist = Watchlist.objects.create(name=name,cust=cust)
-            watchlist.stock.add(stock)
-            watchlist.save()
-            # Return success response
-            return Response({'response': 'Successful'}, status=status.HTTP_201_CREATED)
-        except Stock.DoesNotExist:
-            return Response({'error': 'Stock does not exist'}, status=status.HTTP_404_NOT_FOUND)
-        except Customer.DoesNotExist:
-            return Response({'error': 'Customer does not exist'}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-@api_view(['GET',])
-@permission_classes([IsAuthenticated])
-def myWatchlist(request,pk=None):
+    name = request.data.get('name', '').strip()
+    if not name:
+        return Response({'error': 'Watchlist name cannot be empty'}, status=status.HTTP_400_BAD_REQUEST)
     try:
         cust = Customer.objects.get(user=request.user)
     except Customer.DoesNotExist:
-        return Response({"error":"Customer Not Exist"},status=status.HTTP_404_NOT_FOUND)
-    if pk==None:
-        try:
-            watchlist = Watchlist.objects.filter(cust=cust)
-            serializer = WatchlistSerializer(data=watchlist,many=True)
-            serializer.is_valid()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        except Watchlist.DoesNotExist:
-           return Response({'error': 'No any Watchlist Found Fot You'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({'error': 'Customer does not exist'}, status=status.HTTP_404_NOT_FOUND)
+
+    try:
+        watchlist = Watchlist.objects.get(name__iexact=name, cust=cust)
+        return Response({'response': f'Watchlist "{name}" already exists', 'id': watchlist.id, 'already_exists': True}, status=status.HTTP_200_OK)
+    except Watchlist.DoesNotExist:
+        watchlist = Watchlist.objects.create(name=name, cust=cust)
+        serializer = WatchlistSerializer(watchlist)
+        return Response({'response': f'Watchlist "{name}" created successfully', 'watchlist': serializer.data}, status=status.HTTP_201_CREATED)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def addToWatchlist(request, id=None):
+    try:
+        stock_id = request.data.get('stock_id')
+        name = request.data.get('name', 'Favorites')
+        name = str(name).strip() if name else 'Favorites'
+        if not name:
+            name = 'Favorites'
+
+        if not stock_id:
+            return Response({'error': 'stock_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        stock = Stock.objects.get(id=int(stock_id))
+        cust = Customer.objects.get(user=request.user)
+        watchlist, created = Watchlist.objects.get_or_create(name=name, cust=cust)
+
+        if watchlist.stock.filter(id=stock.id).exists():
+            return Response({'response': f'{stock.name} is already in watchlist "{name}"', 'already_exists': True}, status=status.HTTP_200_OK)
+
+        watchlist.stock.add(stock)
+        watchlist.save()
+        return Response({'response': f'Added {stock.name} to "{name}" successfully'}, status=status.HTTP_201_CREATED)
+    except Stock.DoesNotExist:
+        return Response({'error': 'Stock does not exist'}, status=status.HTTP_404_NOT_FOUND)
+    except Customer.DoesNotExist:
+        return Response({'error': 'Customer does not exist'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def removeFromWatchlist(request):
+    try:
+        stock_id = request.data.get('stock_id')
+        watchlist_id = request.data.get('watchlist_id')
+        cust = Customer.objects.get(user=request.user)
+        watchlist = Watchlist.objects.get(id=watchlist_id, cust=cust)
+        stock = Stock.objects.get(id=stock_id)
+        watchlist.stock.remove(stock)
+        return Response({'response': f'Removed {stock.name} from watchlist "{watchlist.name}"'}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['DELETE', 'POST'])
+@permission_classes([IsAuthenticated])
+def deleteWatchlist(request, pk):
+    try:
+        cust = Customer.objects.get(user=request.user)
+        watchlist = Watchlist.objects.get(id=pk, cust=cust)
+        watchlist_name = watchlist.name
+        watchlist.delete()
+        return Response({'response': f'Watchlist "{watchlist_name}" deleted successfully'}, status=status.HTTP_200_OK)
+    except Watchlist.DoesNotExist:
+        return Response({'error': 'Watchlist not found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def myWatchlist(request, pk=None):
+    try:
+        cust = Customer.objects.get(user=request.user)
+    except Customer.DoesNotExist:
+        return Response([], status=status.HTTP_200_OK)
+
+    if pk is None:
+        watchlists = Watchlist.objects.filter(cust=cust).order_by('id')
+        serializer = WatchlistSerializer(watchlists, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
     else:
         try:
-            watchlist = Watchlist.objects.get(id=pk)
-            serializer = WatchlistSerializer(data=watchlist)
-            serializer.is_valid()
+            watchlist = Watchlist.objects.get(id=pk, cust=cust)
+            serializer = WatchlistSerializer(watchlist)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Watchlist.DoesNotExist:
-           return Response({'error': 'No any Watchlist Found with this id'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'error': 'Watchlist not found with this id'}, status=status.HTTP_404_NOT_FOUND)
 
 
 

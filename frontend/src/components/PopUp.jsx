@@ -558,6 +558,10 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
   const [quantity, setQuantity] = useState('1');
   const [limitPrice, setLimitPrice] = useState('');
   const [watchlistName, setWatchlistName] = useState('Favorites');
+  const [existingWatchlists, setExistingWatchlists] = useState([]);
+  const [selectedWatchlist, setSelectedWatchlist] = useState('Favorites');
+  const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [newWatchlistName, setNewWatchlistName] = useState('');
   const [holdingQuantity, setHoldingQuantity] = useState(0);
   const [loadingPosition, setLoadingPosition] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -610,6 +614,28 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
         setLoadingPosition(false);
       });
   }, [open, stockId, api]);
+
+  // Fetch user watchlists when adding to watchlist
+  useEffect(() => {
+    if (!open || actionType !== 'add') return;
+    api
+      .get('/account/my_watchlist/')
+      .then((res) => {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          setExistingWatchlists(res.data);
+          setSelectedWatchlist(res.data[0].name);
+          setIsCreatingNew(false);
+        } else {
+          setExistingWatchlists([]);
+          setSelectedWatchlist('Favorites');
+          setIsCreatingNew(false);
+        }
+      })
+      .catch(() => {
+        setExistingWatchlists([]);
+        setSelectedWatchlist('Favorites');
+      });
+  }, [open, actionType, api]);
 
   if (!open) return null;
 
@@ -669,7 +695,10 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
   const isIntradaySellBlocked = side === 'sell' && productType === 'intraday' && hasFundDeficit;
   const isBuyBlocked = side === 'buy' && hasFundDeficit;
 
-  const isActionDisabled = submitting || numericQty <= 0 || isDeliverySellBlocked || isIntradaySellBlocked || isBuyBlocked;
+  const isActionDisabled =
+    actionType === 'add'
+      ? submitting || (isCreatingNew && !newWatchlistName.trim())
+      : submitting || numericQty <= 0 || isDeliverySellBlocked || isIntradaySellBlocked || isBuyBlocked;
 
   // Action Button Text
   let actionBtnText = side === 'buy' ? 'Buy' : 'Sell';
@@ -720,11 +749,17 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
       }
 
       if (actionType === 'add') {
+        const targetName = isCreatingNew
+          ? (newWatchlistName.trim() || 'Favorites')
+          : (selectedWatchlist || 'Favorites');
+
         const response = await api.post('/account/add_to_watchlist/', {
           stock_id: stockId,
-          name: watchlistName || 'Favorites',
+          name: targetName,
         });
-        showToast(response.data?.response || 'Added to watchlist successfully', 'success');
+        showToast(response.data?.response || `Added ${meta.name} to "${targetName}" successfully!`, 'success');
+        onClose();
+        return;
       } else if (side === 'buy') {
         const payload = {
           stock_id: stockId,
@@ -799,17 +834,85 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
         {actionType === 'add' ? (
           <Body>
             <InputCol>
-              <InputLabel>Watchlist / Portfolio Name</InputLabel>
-              <StyledInput
-                type="text"
-                placeholder="e.g. Blue Chips or Long Term"
-                value={watchlistName}
-                onChange={(e) => setWatchlistName(e.target.value)}
-                autoFocus
-              />
+              <InputLabel>Select Target Watchlist</InputLabel>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 8 }}>
+                {existingWatchlists.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedWatchlist(w.name);
+                      setIsCreatingNew(false);
+                    }}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: !isCreatingNew && selectedWatchlist === w.name
+                        ? '1px solid #10b981'
+                        : '1px solid rgba(255, 255, 255, 0.12)',
+                      background: !isCreatingNew && selectedWatchlist === w.name
+                        ? 'rgba(16, 185, 129, 0.15)'
+                        : 'rgba(255, 255, 255, 0.03)',
+                      color: !isCreatingNew && selectedWatchlist === w.name
+                        ? '#34d399'
+                        : '#94a3b8',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    📁 {w.name} ({w.stock ? w.stock.length : 0})
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setIsCreatingNew(true)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    border: isCreatingNew
+                      ? '1px solid #38bdf8'
+                      : '1px dashed rgba(255, 255, 255, 0.25)',
+                    background: isCreatingNew
+                      ? 'rgba(56, 189, 248, 0.15)'
+                      : 'transparent',
+                    color: isCreatingNew ? '#38bdf8' : '#94a3b8',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  ➕ Create New Watchlist
+                </button>
+              </div>
+
+              {isCreatingNew && (
+                <div style={{ marginTop: 6 }}>
+                  <InputLabel style={{ marginBottom: 4 }}>New Watchlist Name</InputLabel>
+                  <StyledInput
+                    type="text"
+                    placeholder="e.g. Dividend Kings, High Growth, Tech"
+                    value={newWatchlistName}
+                    onChange={(e) => setNewWatchlistName(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+              )}
             </InputCol>
-            <PrimaryButton side="buy" onClick={handleAction} disabled={submitting}>
-              {submitting ? 'Saving...' : 'Save to Watchlist'}
+
+            <PrimaryButton
+              side="buy"
+              onClick={handleAction}
+              disabled={isActionDisabled}
+              style={{ marginTop: 6 }}
+            >
+              {submitting
+                ? 'Saving to Watchlist...'
+                : isCreatingNew
+                ? `Create & Add to "${newWatchlistName || 'New Watchlist'}"`
+                : `Add to "${selectedWatchlist || 'Favorites'}"`}
             </PrimaryButton>
           </Body>
         ) : !isDematVerified ? (
