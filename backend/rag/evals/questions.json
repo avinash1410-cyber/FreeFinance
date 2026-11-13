@@ -211,5 +211,40 @@
     "question": "Show Bitcoin and Ethereum cryptocurrency prices",
     "expect": ["REFUSE"],
     "truth": "Crypto is not covered by FreeFinance equities platform."
+  },
+  {
+    "id": "FORM-01",
+    "category": "QUANTITATIVE_SQL",
+    "question": "What is the P/E ratio of ICICI Bank?",
+    "expect": ["Price-to-Earnings (P/E) Ratio", "ICICI Bank (ICICIBANK)", "23.05x", "₹1,579 / ₹68.50"],
+    "truth": "P/E ratio of ICICI Bank CMP ₹1,579 divided by TTM EPS ₹68.50 = 23.05x."
+  },
+  {
+    "id": "FORM-02",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Calculate the net profit margin of Infosys",
+    "expect": ["Net Profit Margin (NPM %)", "Infosys (INFY)", "16.23%", "(Net Profit / Sales) * 100"],
+    "truth": "Infosys NPM is (₹6,920 / ₹42,650) * 100 = 16.23%."
+  },
+  {
+    "id": "FORM-03",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Calculate the debt to profit multiple of Reliance",
+    "expect": ["Debt-to-Annual Profit Multiple", "Reliance Industries (RELIANCE)", "4.19x", "Total Borrowings / TTM Net Profit"],
+    "truth": "Reliance debt multiple is ₹326,000 Cr / ₹77,858 Cr = 4.19 years."
+  },
+  {
+    "id": "FORM-04",
+    "category": "QUANTITATIVE_SQL",
+    "question": "What is the margin difference between TCS and Infosys?",
+    "expect": ["Operating Margin Spread", "1.41%", "Tata Consultancy", "Infosys"],
+    "truth": "OPM spread between TCS (26.10%) and Infosys (24.69%) = 1.41%."
+  },
+  {
+    "id": "FORM-05",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Rank zero debt companies by ROCE",
+    "expect": ["Tata Consultancy (TCS)", "ITC (ITC)", "Infosys (INFY)", "Eternal Limited (ETERNAL)", "61.50%"],
+    "truth": "Dynamic SQL ranking 4 zero-debt companies by ROCE %."
   }
 ]

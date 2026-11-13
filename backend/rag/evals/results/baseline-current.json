@@ -8,7 +8,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 600.31,
+    "latency_ms": 637.25,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -27,7 +27,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 63.12,
+    "latency_ms": 100.32,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **Eternal Limited (ETERNAL)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit |",
     "sources": [
@@ -45,7 +45,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 34.43,
+    "latency_ms": 30.05,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -64,7 +64,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 16.41,
+    "latency_ms": 26.49,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -84,7 +84,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 16.06,
+    "latency_ms": 12.77,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -104,7 +104,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 13.21,
+    "latency_ms": 14.94,
     "reason": "all expected tokens and citations matched",
     "response_preview": "Please sign in to your FreeFinance account to inspect your private portfolio, cash balance, and delegated trader positio",
     "sources": [
@@ -123,7 +123,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 19.29,
+    "latency_ms": 12.98,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -142,7 +142,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 13.1,
+    "latency_ms": 15.2,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **Bharti Airtel (BHARTIARTL)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit ",
     "sources": [
@@ -161,7 +161,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 10.76,
+    "latency_ms": 14.16,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -180,7 +180,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 19.62,
+    "latency_ms": 12.63,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -200,7 +200,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 14.13,
+    "latency_ms": 34.48,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **Infosys (INFY)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit | OPM % | Ne",
     "sources": [
@@ -220,7 +220,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 22.33,
+    "latency_ms": 17.52,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **ICICI Bank (ICICIBANK)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit | OP",
     "sources": [
@@ -240,7 +240,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 11.29,
+    "latency_ms": 12.16,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -260,7 +260,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 14.97,
+    "latency_ms": 13.53,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -278,7 +278,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 10.84,
+    "latency_ms": 12.63,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -297,7 +297,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 15.15,
+    "latency_ms": 16.8,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -318,7 +318,7 @@
     ],
     "grade": "PASS",
     "rank": 1,
-    "latency_ms": 15.3,
+    "latency_ms": 17.3,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcd1 Screener Intelligence: Annual Report Analysis  Verified excerpts and strategic disclosures extracted from official",
     "sources": [
@@ -340,7 +340,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 1.32,
+    "latency_ms": 1.45,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **ICICI Bank (ICICIBANK)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit | OP",
     "sources": [
@@ -360,7 +360,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 2.19,
+    "latency_ms": 1.49,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **Tata Consultancy (TCS)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit | OP",
     "sources": [
@@ -379,7 +379,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 1.77,
+    "latency_ms": 1.17,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **Eternal Limited (ETERNAL)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit |",
     "sources": [
@@ -398,7 +398,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 3.12,
+    "latency_ms": 1.19,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **Reliance Industries (RELIANCE)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Pro",
     "sources": [
@@ -417,7 +417,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 1.63,
+    "latency_ms": 1.36,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **State Bank of India (SBIN)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit ",
     "sources": [
@@ -436,7 +436,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 1.66,
+    "latency_ms": 1.14,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83d\udcca Screener Structured Financials: **Bharti Airtel (BHARTIARTL)**  | Period | Sales (\u20b9 Cr) | Expenses | Oper. Profit ",
     "sources": [
@@ -455,7 +455,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 4.91,
+    "latency_ms": 4.57,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83c\udfe2 Screener Peer Comparison: **Banking & Finance**  | Company | CMP (\u20b9) | Qtr Sales (\u20b9 Cr) | Qtr NP (\u20b9 Cr) | OPM % | ",
     "sources": [
@@ -473,7 +473,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 2.64,
+    "latency_ms": 2.9,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83c\udfe2 Screener Peer Comparison: **IT Services**  | Company | CMP (\u20b9) | Qtr Sales (\u20b9 Cr) | Qtr NP (\u20b9 Cr) | OPM % | ROCE %",
     "sources": [
@@ -492,7 +492,7 @@
     ],
     "grade": "PASS",
     "rank": null,
-    "latency_ms": 3.55,
+    "latency_ms": 3.74,
     "reason": "all expected tokens and citations matched",
     "response_preview": "### \ud83c\udfe2 Screener Peer Comparison: **Infrastructure & Conglomerate**  | Company | CMP (\u20b9) | Qtr Sales (\u20b9 Cr) | Qtr NP (\u20b9 Cr",
     "sources": [
@@ -530,6 +530,105 @@
     "response_preview": "I am the FreeFinance Financial Copilot. I can only assist with listed Indian equities, quarterly financial results, and ",
     "sources": [
       "Platform Scope Boundary"
+    ]
+  },
+  {
+    "id": "FORM-01",
+    "category": "QUANTITATIVE_SQL",
+    "question": "What is the P/E ratio of ICICI Bank?",
+    "expect": [
+      "Price-to-Earnings (P/E) Ratio",
+      "ICICI Bank (ICICIBANK)",
+      "23.05x",
+      "\u20b91,579 / \u20b968.50"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 1.64,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd0 Financial Formula: **Price-to-Earnings (P/E) Ratio** **Company**: ICICI Bank (ICICIBANK)  **Result**: **`23.05x`**",
+    "sources": [
+      "Live Exchange LTP (ICICI Bank (ICICIBANK))",
+      "Quarterly Regulatory Filings"
+    ]
+  },
+  {
+    "id": "FORM-02",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Calculate the net profit margin of Infosys",
+    "expect": [
+      "Net Profit Margin (NPM %)",
+      "Infosys (INFY)",
+      "16.23%",
+      "(Net Profit / Sales) * 100"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 1.68,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd0 Financial Formula: **Net Profit Margin (NPM %)** **Company**: Infosys (INFY) (Mar 2025)  **Result**: **`16.23%`** ",
+    "sources": [
+      "Quarterly Regulatory Filings (Infosys (INFY))"
+    ]
+  },
+  {
+    "id": "FORM-03",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Calculate the debt to profit multiple of Reliance",
+    "expect": [
+      "Debt-to-Annual Profit Multiple",
+      "Reliance Industries (RELIANCE)",
+      "4.19x",
+      "Total Borrowings / TTM Net Profit"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 1.66,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd0 Financial Formula: **Debt-to-Annual Profit Multiple** **Company**: Reliance Industries (RELIANCE)  **Result**: **`",
+    "sources": [
+      "Balance Sheet Filings (Reliance Industries (RELIANCE))"
+    ]
+  },
+  {
+    "id": "FORM-04",
+    "category": "QUANTITATIVE_SQL",
+    "question": "What is the margin difference between TCS and Infosys?",
+    "expect": [
+      "Operating Margin Spread",
+      "1.41%",
+      "Tata Consultancy",
+      "Infosys"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 2.45,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83d\udcd0 Financial Formula: **Operating Margin Spread** **Comparison**: Tata Consultancy (TCS) vs Infosys (INFY)  **Result*",
+    "sources": [
+      "Quarterly Filings (Tata Consultancy (TCS))",
+      "Quarterly Filings (Infosys (INFY))"
+    ]
+  },
+  {
+    "id": "FORM-05",
+    "category": "QUANTITATIVE_SQL",
+    "question": "Rank zero debt companies by ROCE",
+    "expect": [
+      "Tata Consultancy (TCS)",
+      "ITC (ITC)",
+      "Infosys (INFY)",
+      "Eternal Limited (ETERNAL)",
+      "61.50%"
+    ],
+    "grade": "PASS",
+    "rank": null,
+    "latency_ms": 1.06,
+    "reason": "all expected tokens and citations matched",
+    "response_preview": "### \ud83e\uddee Custom Dynamic Financial Query Result  | Company | Sales | Net Profit | Roce Percent | Borrowings | | --- | --- | ",
+    "sources": [
+      "PostgreSQL Dynamic Financial Ledger",
+      "Quarterly Exchange Filings"
     ]
   }
 ]

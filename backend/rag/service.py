@@ -10,6 +10,8 @@ from .generator import RAGGenerator
 from .knowledge_base import SUGGESTED_PROMPTS
 from .router import QueryDecisionRouter
 from .financial_engine import ScreenerFinancialEngine
+from .formula_catalog import FinancialFormulaCatalog
+from .sql_generator import DynamicSQLGenerator
 
 
 class RAGService:
@@ -37,9 +39,19 @@ class RAGService:
                 "suggested_questions": SUGGESTED_PROMPTS
             }
 
-        # Path A: Calculative / Structured SQL Queries
+        # Path A: Calculative / Structured SQL & Formula Queries
         if route == "QUANTITATIVE_SQL":
-            # 1. Check for Peer Comparison first
+            # 1. Check for Approved Formula Catalog (P/E, NPM %, Debt Multiple, Margin Spread)
+            formula_res = FinancialFormulaCatalog.resolve_formula_query(query)
+            if formula_res and formula_res.get("success"):
+                return {
+                    "response": formula_res["response"],
+                    "sources": formula_res["sources"],
+                    "route": "QUANTITATIVE_SQL",
+                    "suggested_questions": SUGGESTED_PROMPTS
+                }
+
+            # 2. Check for Peer Comparison
             if any(w in query.lower() for w in ["peer", "peers", "compare", "sector"]):
                 peer_res = ScreenerFinancialEngine.generate_peer_comparison(query)
                 if peer_res and peer_res.get("success"):
@@ -50,7 +62,17 @@ class RAGService:
                         "suggested_questions": SUGGESTED_PROMPTS
                     }
 
-            # 2. Check for Single Stock Structured Financials
+            # 3. Check for Dynamic Cross-Company SQL Queries (Rankings, Combined Debt, Multi-Stock aggregations)
+            dyn_res = DynamicSQLGenerator.execute_dynamic_query(query)
+            if dyn_res and dyn_res.get("success"):
+                return {
+                    "response": dyn_res["response"],
+                    "sources": dyn_res["sources"],
+                    "route": "QUANTITATIVE_SQL",
+                    "suggested_questions": SUGGESTED_PROMPTS
+                }
+
+            # 4. Check for Single Stock Structured Financials Table
             stock = ScreenerFinancialEngine.find_stock(query)
             if stock:
                 fin_res = ScreenerFinancialEngine.query_financials(stock, query)
