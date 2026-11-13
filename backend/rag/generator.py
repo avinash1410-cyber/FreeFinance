@@ -51,10 +51,7 @@ class RAGGenerator:
             return "\n".join(ans), ["Personal Portfolio State", "Live Order Ledger"]
 
         # Case 1.5: Screener Document RAG (Annual Report Filings)
-        if "[Annual Report Filings & Strategic Disclosures]" in context and any(w in q for w in [
-            "annual report", "report", "capex", "green energy", "hydrogen", "5g", "solar", "wholesale", 
-            "digital", "sme", "risk", "business", "plan", "strategy", "expansion", "result", "quarter"
-        ]):
+        if "[Annual Report Filings & Strategic Disclosures]" in context:
             lines = [line.strip() for line in context.splitlines() if line.strip()]
             report_lines = []
             in_report = False
@@ -70,9 +67,9 @@ class RAGGenerator:
             if report_lines:
                 ans = [
                     "### 📑 Screener Intelligence: Annual Report Analysis\n",
-                    "Verified excerpts and strategic highlights extracted from official company filings:\n",
+                    "Verified excerpts and strategic disclosures extracted from official company filings:\n",
                     "\n\n".join(report_lines[:4]),
-                    "\n💡 *Grounded strictly in verified Annual Reports with page-level citations.*"
+                    "\n💡 *Grounded strictly in verified Annual Reports with exact page-level citations.*"
                 ]
                 return "\n".join(ans), ["Annual Report Filings", "Regulatory Disclosures"]
 

@@ -29,10 +29,28 @@ class RAGRetriever:
         company_slug = None
         if any(w in query_lower for w in ["reliance", "ril", "jio"]):
             company_slug = "reliance-industries"
-        elif "hdfc" in query_lower:
+        elif any(w in query_lower for w in ["tcs", "tata consultancy"]):
+            company_slug = "tcs"
+        elif any(w in query_lower for w in ["hdfc", "hdfc bank", "hdfcbank"]):
             company_slug = "hdfc-bank"
-        elif "adani" in query_lower:
+        elif any(w in query_lower for w in ["infosys", "infy"]):
+            company_slug = "infosys"
+        elif any(w in query_lower for w in ["icici", "icicibank"]):
+            company_slug = "icici-bank"
+        elif any(w in query_lower for w in ["sbi", "sbin", "state bank"]):
+            company_slug = "state-bank-of-india"
+        elif any(w in query_lower for w in ["airtel", "bharti"]):
+            company_slug = "bharti-airtel"
+        elif any(w in query_lower for w in ["l&t", "larsen", "toubro", " lt "]) or query_lower.startswith("lt ") or query_lower.endswith(" lt"):
+            company_slug = "larsen-and-toubro"
+        elif "itc" in query_lower:
+            company_slug = "itc-limited"
+        elif any(w in query_lower for w in ["adani", "adanient"]):
             company_slug = "adani-enterprises"
+        elif any(w in query_lower for w in ["tata motors", "tatamotors"]):
+            company_slug = "tata-motors"
+        elif any(w in query_lower for w in ["zomato", "eternal", "blinkit"]):
+            company_slug = "eternal-zomato"
 
         from .vector_search import AnnualReportVectorStore
         vector_store = AnnualReportVectorStore.get_instance()

@@ -104,8 +104,7 @@ class AnnualReportVectorStore:
         scored: List[Tuple[float, Dict[str, Any]]] = []
 
         for chunk, doc_vec in zip(self.chunks, self.vectors):
-            chunk_company = chunk.get("company_slug")
-            if company_slug and chunk_company and chunk_company != company_slug:
+            if company_slug and chunk.get("company_slug") != company_slug:
                 continue
 
             vec_sim = cosine_similarity(q_vec, doc_vec)

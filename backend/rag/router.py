@@ -12,7 +12,7 @@ QUANTITATIVE_PATTERNS = re.compile(
     r"\b(?:revenue|sales|operating profit|opm|ebitda|net profit|eps|margin|p/e|pe ratio|"
     r"roce|roe|debt|borrowing|borrowings|reserves|balance sheet|quarterly results|results|"
     r"financials|last \d+ (?:months?|quarters?|years?)|6 month|growth|cagr|divided by|"
-    r"calculate|compare quarterly|numbers|figures|tabular)\b",
+    r"calculate|compare quarterly|numbers|figures|tabular|peer|peers|peer comparison|sector comparison)\b",
     re.I
 )
 
@@ -20,7 +20,13 @@ QUALITATIVE_PATTERNS = re.compile(
     r"\b(?:annual report|report|capex|capital expenditure|strategy|strategic|expansion|"
     r"green energy|hydrogen|solar|5g|jio|wholesale|sme|digital banking|risk|risks|threat|"
     r"governance|management|commentary|chairman|message|vision|future plans|outlook|"
-    r"esg|sustainability|why|reason|guidance)\b",
+    r"esg|sustainability|why|reason|guidance|demerger|acquisition|order book|international)\b",
+    re.I
+)
+
+HYBRID_PATTERNS = re.compile(
+    r"\b(?:fundamental breakdown|full breakdown|deep dive|complete analysis|comprehensive|"
+    r"overview and outlook|screener analysis|fundamentals)\b",
     re.I
 )
 
@@ -36,10 +42,11 @@ class QueryDecisionRouter:
         - 'GENERAL': Standard platform context (portfolio, traders, live stock quotes)
         """
         q = query.strip()
+        is_hybrid_explicit = bool(HYBRID_PATTERNS.search(q))
         is_quant = bool(QUANTITATIVE_PATTERNS.search(q))
         is_qual = bool(QUALITATIVE_PATTERNS.search(q))
 
-        if is_quant and is_qual:
+        if is_hybrid_explicit or (is_quant and is_qual):
             return "HYBRID"
         elif is_quant:
             return "QUANTITATIVE_SQL"

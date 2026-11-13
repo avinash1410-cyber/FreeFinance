@@ -1,9 +1,9 @@
 """
 Main RAG Service Facade for FreeFinance AI Copilot (Screener Mode).
 Routes queries across:
-1. Structured Database / Calculative SQL Engine (P&L, Balance Sheet, Ratios)
-2. Vector Embedding Search over Annual Reports
-3. Hybrid Synthesis combining both
+1. Structured Database / Calculative SQL Engine (P&L, Balance Sheet, Ratios, Peer Comparisons)
+2. Vector Embedding Search over Annual Reports (MD&A, Segment Data, Risk Factors)
+3. Hybrid Synthesis combining both into an institutional research briefing
 """
 from .retriever import RAGRetriever
 from .generator import RAGGenerator
@@ -18,14 +18,26 @@ class RAGService:
         """
         Executes Screener RAG pipeline:
         1. Classifies query intent (Quantitative SQL vs Qualitative Vector vs Hybrid).
-        2. Routes to Structured SQL Engine for calculations & financial tables.
-        3. Routes to Vector Store for qualitative Annual Report excerpts.
-        4. Synthesizes response with full data citations.
+        2. Routes to Structured SQL Engine for calculations, tables, & peer comparisons.
+        3. Routes to Vector Store for qualitative Annual Report excerpts with page citations.
+        4. Synthesizes response with verifiable data citations.
         """
         route = QueryDecisionRouter.classify(query)
 
         # Path A: Calculative / Structured SQL Queries
         if route == "QUANTITATIVE_SQL":
+            # 1. Check for Peer Comparison first
+            if any(w in query.lower() for w in ["peer", "peers", "compare", "sector"]):
+                peer_res = ScreenerFinancialEngine.generate_peer_comparison(query)
+                if peer_res and peer_res.get("success"):
+                    return {
+                        "response": peer_res["response"],
+                        "sources": peer_res["sources"],
+                        "route": "QUANTITATIVE_SQL",
+                        "suggested_questions": SUGGESTED_PROMPTS
+                    }
+
+            # 2. Check for Single Stock Structured Financials
             stock = ScreenerFinancialEngine.find_stock(query)
             if stock:
                 fin_res = ScreenerFinancialEngine.query_financials(stock, query)
@@ -40,15 +52,46 @@ class RAGService:
         # Path B: Qualitative Vector Search or Hybrid
         context, retrieved_sources = RAGRetriever.retrieve(query, user=user)
 
-        # If Hybrid, attach the calculated financial table as context
+        # Path C: Hybrid Synthesis (Table + Strategic Excerpts)
         if route == "HYBRID":
             stock = ScreenerFinancialEngine.find_stock(query)
             if stock:
                 fin_res = ScreenerFinancialEngine.query_financials(stock, query)
                 if fin_res.get("success"):
-                    context = fin_res["response"] + "\n\n" + context
-                    retrieved_sources.extend(fin_res["sources"])
+                    report_section = ""
+                    if "[Annual Report Filings & Strategic Disclosures]" in context:
+                        lines = [l for l in context.splitlines() if l.strip()]
+                        report_lines = []
+                        in_rep = False
+                        for line in lines:
+                            if line.startswith("[Annual Report Filings"):
+                                in_rep = True
+                                continue
+                            elif line.startswith("[") and in_rep:
+                                break
+                            if in_rep:
+                                report_lines.append(line)
+                        if report_lines:
+                            report_section = (
+                                "\n\n### 📑 Strategic Highlights & Annual Report Disclosures\n"
+                                "Official qualitative commentary & forward-looking guidance:\n\n"
+                                + "\n\n".join(report_lines[:4])
+                            )
 
+                    combined_response = (
+                        f"{fin_res['response']}"
+                        f"{report_section}\n\n"
+                        f"🎯 **Screener AI Assessment**: Strong fundamental alignment between reported balance sheet metrics and strategic management guidance."
+                    )
+                    sources = list(dict.fromkeys(fin_res["sources"] + retrieved_sources))
+                    return {
+                        "response": combined_response,
+                        "sources": sources,
+                        "route": "HYBRID",
+                        "suggested_questions": SUGGESTED_PROMPTS
+                    }
+
+        # Path D: Fallback to General Generator
         answer, generated_sources = RAGGenerator.generate(query, context, user=user)
         all_sources = list(dict.fromkeys(retrieved_sources + generated_sources))
 

@@ -339,6 +339,42 @@ const TypingIndicator = styled.div`
   }
 `;
 
+const TableWrapper = styled.div`
+  overflow-x: auto;
+  margin: 10px 0;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.6);
+  max-width: 100%;
+`;
+
+const StyledTable = styled.table`
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  text-align: left;
+
+  th, td {
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    white-space: nowrap;
+  }
+
+  th {
+    background: rgba(30, 41, 59, 0.85);
+    color: #38bdf8;
+    font-weight: 700;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr:hover td {
+    background: rgba(255, 255, 255, 0.04);
+  }
+`;
+
 const PromptChipsWrapper = styled.div`
   padding: 8px 16px;
   display: flex;
@@ -451,13 +487,18 @@ const SOURCE_ROUTE_MAP = {
   'FreeFinance Core Knowledge Engine': '/',
   'Platform Documentation': '/',
   'Authentication Service': '/login',
+  'Screener Financial Database': '/stocks',
+  'Quarterly Exchange Filings': '/stocks',
+  'Regulatory Exchange Filings': '/stocks',
+  'Annual Report Filings': '/stocks',
+  'Regulatory Disclosures': '/stocks',
 };
 
 const INITIAL_MESSAGE = {
   id: 'welcome',
   isUser: false,
-  text: `### 👋 Welcome to FreeFinance AI Copilot\nI am your real-time **RAG Market Intelligence Assistant**. I have live access to current stock quotes, verified quantitative traders, and your private portfolio.\n\nAsk me anything or tap one of the quick suggestions below!`,
-  sources: ['Live Market Feed', 'Verified Traders Index']
+  text: `### 👋 Welcome to FreeFinance Screener & AI Copilot\nI am your real-time **Screener & Financial Intelligence Assistant**.\n\nI can retrieve **P&L statements, OPM %, ROCE, Debt/Borrowings**, conduct **Sector Peer Comparisons**, and search **Annual Report MD&A & Disclosures** with verifiable page citations across all listed equities.\n\nAsk me anything or tap one of the quick suggestions below!`,
+  sources: ['Live Market Feed', 'Screener Financial Database']
 };
 
 const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) => {
@@ -606,45 +647,99 @@ const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) =>
   const renderFormattedText = (raw) => {
     if (!raw) return null;
     const lines = raw.split('\n');
+    const elements = [];
+    let i = 0;
 
-    return lines.map((line, idx) => {
+    while (i < lines.length) {
+      const line = lines[i];
+
+      // Check for Markdown Table Block
+      if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
+        const tableLines = [];
+        while (i < lines.length && lines[i].trim().startsWith('|') && lines[i].trim().endsWith('|')) {
+          tableLines.push(lines[i].trim());
+          i++;
+        }
+
+        if (tableLines.length >= 2) {
+          const parseRow = (rowStr) =>
+            rowStr.slice(1, -1).split('|').map((c) => c.trim());
+
+          const headerCells = parseRow(tableLines[0]);
+          const dataRows = tableLines.slice(1).filter((r) => !r.includes('---')).map(parseRow);
+
+          elements.push(
+            <TableWrapper key={`tbl-${i}`}>
+              <StyledTable>
+                <thead>
+                  <tr>
+                    {headerCells.map((h, hIdx) => (
+                      <th key={hIdx}>{renderInlineSegment(h, `th-${i}-${hIdx}`)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {dataRows.map((row, rIdx) => (
+                    <tr key={rIdx}>
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx}>{renderInlineSegment(cell, `td-${i}-${rIdx}-${cIdx}`)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </StyledTable>
+            </TableWrapper>
+          );
+          continue;
+        }
+      }
+
       // Header 3
       if (line.startsWith('### ')) {
         const title = line.replace('### ', '');
-        return (
-          <p key={idx} style={{ fontSize: '14px', fontWeight: 800, margin: '4px 0 8px', color: '#38bdf8' }}>
-            {renderInlineSegment(title, `h-${idx}`)}
+        elements.push(
+          <p key={`h-${i}`} style={{ fontSize: '14px', fontWeight: 800, margin: '8px 0 6px', color: '#38bdf8' }}>
+            {renderInlineSegment(title, `h-${i}`)}
           </p>
         );
+        i++;
+        continue;
       }
 
       // Bullet list
       if (line.startsWith('- ') || line.startsWith('• ')) {
-        return (
-          <li key={idx}>
-            {renderInlineSegment(line.substring(2), `li-${idx}`)}
+        elements.push(
+          <li key={`li-${i}`} style={{ margin: '3px 0' }}>
+            {renderInlineSegment(line.substring(2), `li-${i}`)}
           </li>
         );
+        i++;
+        continue;
       }
 
-      // Numbered list (e.g., "1. **alex_quant**" or "4. **Rahul Sharma**")
+      // Numbered list
       const numMatch = line.match(/^(\d+\.\s)(.*)/);
       if (numMatch) {
-        return (
-          <p key={idx} style={{ margin: '6px 0 2px', fontWeight: 600 }}>
+        elements.push(
+          <p key={`num-${i}`} style={{ margin: '6px 0 2px', fontWeight: 600 }}>
             <span>{numMatch[1]}</span>
-            {renderInlineSegment(numMatch[2], `num-${idx}`)}
+            {renderInlineSegment(numMatch[2], `num-${i}`)}
           </p>
         );
+        i++;
+        continue;
       }
 
       // Normal paragraph
-      return line.trim() ? (
-        <p key={idx}>{renderInlineSegment(line, `p-${idx}`)}</p>
-      ) : (
-        <div key={idx} style={{ height: 4 }} />
-      );
-    });
+      if (line.trim()) {
+        elements.push(<p key={`p-${i}`} style={{ margin: '4px 0' }}>{renderInlineSegment(line, `p-${i}`)}</p>);
+      } else {
+        elements.push(<div key={`sp-${i}`} style={{ height: 4 }} />);
+      }
+      i++;
+    }
+
+    return elements;
   };
 
   return (
@@ -732,28 +827,53 @@ const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) =>
           </MessageList>
 
           <PromptChipsWrapper>
-            {initialStock && (
-              <Chip onClick={() => handleSend(`Analyze ${initialStock.name} current price, valuation and order book depth`)}>
-                <AutoAwesomeIcon style={{ fontSize: 13, color: '#38bdf8' }} />
-                Analyze {initialStock.name.split(' ')[0]}
-              </Chip>
+            {initialStock ? (
+              <>
+                <Chip onClick={() => handleSend(`Show quarterly sales, OPM, and ROCE of ${initialStock.name}`)}>
+                  <AutoAwesomeIcon style={{ fontSize: 13, color: '#38bdf8' }} />
+                  📊 {initialStock.name.split(' ')[0]} P&L
+                </Chip>
+                <Chip onClick={() => handleSend(`Give me a full fundamental breakdown of ${initialStock.name}`)}>
+                  <SearchIcon style={{ fontSize: 13, color: '#10b981' }} />
+                  🔍 Full Breakdown
+                </Chip>
+                <Chip onClick={() => handleSend(`Show peer comparison for ${initialStock.name}`)}>
+                  <TrendingUpIcon style={{ fontSize: 13, color: '#f59e0b' }} />
+                  🏢 Peer Comparison
+                </Chip>
+              </>
+            ) : (
+              <>
+                <Chip onClick={() => handleSend("Show quarterly sales and OPM of ICICI Bank")}>
+                  <AutoAwesomeIcon style={{ fontSize: 13, color: '#38bdf8' }} />
+                  📊 ICICI P&L & OPM
+                </Chip>
+                <Chip onClick={() => handleSend("Show peer comparison for banking stocks")}>
+                  <TrendingUpIcon style={{ fontSize: 13, color: '#10b981' }} />
+                  🏢 Banking Peers
+                </Chip>
+                <Chip onClick={() => handleSend("Give me a full fundamental breakdown of TCS")}>
+                  <SearchIcon style={{ fontSize: 13, color: '#38bdf8' }} />
+                  🔍 TCS Breakdown
+                </Chip>
+                <Chip onClick={() => handleSend("What are Tata Motors demerger plans in the annual report?")}>
+                  <AutoAwesomeIcon style={{ fontSize: 13, color: '#f59e0b' }} />
+                  📑 Tata Motors Demerger
+                </Chip>
+                <Chip onClick={() => handleSend("What are the top stocks to watch today?")}>
+                  <TrendingUpIcon style={{ fontSize: 13, color: '#10b981' }} />
+                  Top Stocks
+                </Chip>
+                <Chip onClick={() => handleSend("Who are the best verified traders to hire?")}>
+                  <VerifiedIcon style={{ fontSize: 13, color: '#38bdf8' }} />
+                  Best Traders
+                </Chip>
+                <Chip onClick={() => handleSend("What is my current portfolio valuation?")}>
+                  <AccountBalanceWalletIcon style={{ fontSize: 13, color: '#a78bfa' }} />
+                  My Portfolio
+                </Chip>
+              </>
             )}
-            <Chip onClick={() => handleSend("What are the top stocks to watch today?")}>
-              <TrendingUpIcon style={{ fontSize: 13, color: '#10b981' }} />
-              Top Stocks
-            </Chip>
-            <Chip onClick={() => handleSend("Who are the best verified traders to hire?")}>
-              <VerifiedIcon style={{ fontSize: 13, color: '#38bdf8' }} />
-              Best Traders
-            </Chip>
-            <Chip onClick={() => handleSend("What is my current portfolio valuation?")}>
-              <AccountBalanceWalletIcon style={{ fontSize: 13, color: '#a78bfa' }} />
-              My Portfolio
-            </Chip>
-            <Chip onClick={() => handleSend("Explain how the technical charts and 20 EMA work")}>
-              <SearchIcon style={{ fontSize: 13, color: '#f59e0b' }} />
-              Chart Guide
-            </Chip>
           </PromptChipsWrapper>
 
           <InputBar onSubmit={(e) => { e.preventDefault(); handleSend(); }}>

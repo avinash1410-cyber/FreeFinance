@@ -53,10 +53,11 @@ STATIC_KNOWLEDGE_DOCS = [
 ]
 
 SUGGESTED_PROMPTS = [
-    "What are Reliance capex plans in green energy and 5G?",
-    "What does HDFC Bank annual report report on digital banking and wholesale loans?",
-    "What are the risk factors and airport projects in Adani Enterprises?",
-    "What are the top stocks to watch today?",
-    "Who is the best verified trader to hire?",
+    "Show quarterly sales and OPM of ICICI Bank",
+    "Show peer comparison for banking stocks",
+    "Give me a full fundamental breakdown of TCS",
+    "What are Tata Motors demerger plans in the annual report?",
+    "What is the strategic capex of Reliance in green energy?",
+    "Show quarterly growth and ROCE of Zomato",
     "What is my current portfolio valuation?"
 ]
