@@ -40,6 +40,8 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    env_file:
+      - ./backend/.env
     environment:
       - PORT=8000
       - DJANGO_DEBUG=True
@@ -86,6 +88,8 @@ services:
       - EXCHANGE_CODE=NSE
       - TICK_INTERVAL_SEC=1.0
       - EXCHANGE_PROVIDER_MODE=REAL_NSE
+    volumes:
+      - ./dummy_exchange:/app
 
 volumes:
   postgres_data:

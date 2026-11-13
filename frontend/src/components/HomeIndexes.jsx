@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import styled from 'styled-components';
 import { Link } from 'react-router-dom';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
+import { LiveMarketContext } from '../context/LiveMarketContext';
 
 const Section = styled.div`
   max-width: 1280px;
@@ -149,33 +150,53 @@ const INDICES = [
 ];
 
 const HomeIndexes = () => {
+  const { ticks } = useContext(LiveMarketContext) || {};
+
   return (
     <Section>
       <IndicesGrid>
-        {INDICES.map((idx) => (
-          <IndexCard key={idx.route} to={`/stock/${idx.route}`}>
-            <TopRow>
-              <IndexName>
-                {idx.name}
-              </IndexName>
-              <ChangePill negative={idx.negative}>
-                {idx.negative ? <TrendingDownIcon style={{ fontSize: 14 }} /> : <TrendingUpIcon style={{ fontSize: 14 }} />}
-                {idx.change}
-              </ChangePill>
-            </TopRow>
-            <BottomRow>
-              <IndexValue>{idx.value}</IndexValue>
-              <PointsChange>{idx.points}</PointsChange>
-            </BottomRow>
-            <ViewGraphPrompt>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <ShowChartIcon style={{ fontSize: 13 }} />
-                Open Live Graph & Chart
-              </span>
-              <ArrowForwardIcon style={{ fontSize: 13 }} />
-            </ViewGraphPrompt>
-          </IndexCard>
-        ))}
+        {INDICES.map((idx) => {
+          const tick = ticks ? ticks[idx.symbol] : null;
+          const displayValue = tick?.ltp != null
+            ? Number(tick.ltp).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : idx.value;
+
+          const pChangeNum = tick?.p_change != null ? Number(tick.p_change) : null;
+          const isNegative = pChangeNum != null ? pChangeNum < 0 : idx.negative;
+          const displayChange = pChangeNum != null
+            ? `${pChangeNum >= 0 ? '+' : ''}${pChangeNum.toFixed(2)}%`
+            : idx.change;
+
+          const changePointsNum = tick?.change != null ? Number(tick.change) : null;
+          const displayPoints = changePointsNum != null
+            ? `${changePointsNum >= 0 ? '+' : ''}${changePointsNum.toFixed(2)}`
+            : idx.points;
+
+          return (
+            <IndexCard key={idx.route} to={`/stock/${idx.route}`}>
+              <TopRow>
+                <IndexName>
+                  {idx.name}
+                </IndexName>
+                <ChangePill negative={isNegative}>
+                  {isNegative ? <TrendingDownIcon style={{ fontSize: 14 }} /> : <TrendingUpIcon style={{ fontSize: 14 }} />}
+                  {displayChange}
+                </ChangePill>
+              </TopRow>
+              <BottomRow>
+                <IndexValue>{displayValue}</IndexValue>
+                <PointsChange>{displayPoints}</PointsChange>
+              </BottomRow>
+              <ViewGraphPrompt>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <ShowChartIcon style={{ fontSize: 13 }} />
+                  Open Live Graph & Chart
+                </span>
+                <ArrowForwardIcon style={{ fontSize: 13 }} />
+              </ViewGraphPrompt>
+            </IndexCard>
+          );
+        })}
       </IndicesGrid>
     </Section>
   );

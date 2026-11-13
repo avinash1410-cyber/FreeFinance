@@ -4,9 +4,12 @@ import requests
 from datetime import datetime, timezone
 
 
-UPSTOX_API_KEY = os.getenv("UPSTOX_API_KEY", "")
-UPSTOX_API_SECRET = os.getenv("UPSTOX_API_SECRET", "")
-UPSTOX_REDIRECT_URI = os.getenv("UPSTOX_REDIRECT_URI", "http://localhost:8000/api/broker/callback/upstox/")
+UPSTOX_API_KEY = os.getenv("UPSTOX_API_KEY", "0d21db32-f277-480b-831e-04f5010a2cd4")
+UPSTOX_API_SECRET = os.getenv("UPSTOX_API_SECRET", "7yrdovdcf4")
+UPSTOX_REDIRECT_URI = os.getenv(
+    "UPSTOX_REDIRECT_URI",
+    "http://127.0.0.1:8000/api/broker/callback/upstox/"
+)
 UPSTOX_API_BASE = "https://api.upstox.com/v2"
 
 
@@ -18,17 +21,19 @@ class UpstoxBrokerService:
 
     @classmethod
     def get_auth_url(cls, redirect_uri: str = None) -> str:
-        redirect = redirect_uri or UPSTOX_REDIRECT_URI
-        api_key = UPSTOX_API_KEY or "SAMPLE_CLIENT_ID"
+        redirect = redirect_uri or os.getenv("UPSTOX_REDIRECT_URI", UPSTOX_REDIRECT_URI)
+        api_key = os.getenv("UPSTOX_API_KEY", UPSTOX_API_KEY)
         return f"{UPSTOX_API_BASE}/login/authorization/dialog?response_type=code&client_id={api_key}&redirect_uri={redirect}"
 
     @classmethod
     def exchange_code_for_token(cls, code: str, redirect_uri: str = None) -> dict:
         """Exchanges OAuth authorization code for an Upstox access token."""
-        redirect = redirect_uri or UPSTOX_REDIRECT_URI
+        redirect = redirect_uri or os.getenv("UPSTOX_REDIRECT_URI", UPSTOX_REDIRECT_URI)
+        api_key = os.getenv("UPSTOX_API_KEY", UPSTOX_API_KEY)
+        api_secret = os.getenv("UPSTOX_API_SECRET", UPSTOX_API_SECRET)
 
         # If dummy or sandbox code, return mock token
-        if code.startswith("SANDBOX") or not UPSTOX_API_KEY or not UPSTOX_API_SECRET:
+        if code.startswith("SANDBOX") or not api_key or not api_secret:
             return {
                 "access_token": f"sandbox_token_{uuid.uuid4().hex}",
                 "user_id": f"UCC_{code[-6:] if len(code) >= 6 else 'DEMO01'}",
@@ -43,8 +48,8 @@ class UpstoxBrokerService:
         }
         data = {
             "code": code,
-            "client_id": UPSTOX_API_KEY,
-            "client_secret": UPSTOX_API_SECRET,
+            "client_id": api_key,
+            "client_secret": api_secret,
             "redirect_uri": redirect,
             "grant_type": "authorization_code"
         }

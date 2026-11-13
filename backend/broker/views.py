@@ -115,6 +115,11 @@ class BrokerCallbackView(APIView):
         except Exception as e:
             print(f"[Trader verification sync error]: {e}")
 
+        # If accessed via browser redirect, smoothly return to frontend UI
+        if request.method == "GET":
+            from django.shortcuts import redirect
+            return redirect(f"http://localhost:3000/?upstox_connected=true&ucc={acc.broker_user_id}&broker=UPSTOX")
+
         return Response({
             "status": "SUCCESS",
             "message": f"Successfully connected to {broker_name.upper()} Demat Account!",

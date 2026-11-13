@@ -10,94 +10,139 @@ from models.order_book import OrderBookDepth, DepthLevel
 
 INITIAL_SECURITIES = [
     {
+        "symbol": "NIFTY",
+        "company_name": "NIFTY 50 Benchmark Index",
+        "isin": "INX000000001",
+        "base_price": 25200.00,
+        "yearly_high": 26300.00,
+        "yearly_low": 22000.00,
+        "exchange": "NSE"
+    },
+    {
+        "symbol": "SENSEX",
+        "company_name": "BSE SENSEX 30 Benchmark",
+        "isin": "INX000000002",
+        "base_price": 81700.00,
+        "yearly_high": 86000.00,
+        "yearly_low": 72000.00,
+        "exchange": "BSE"
+    },
+    {
+        "symbol": "BANKNIFTY",
+        "company_name": "NIFTY Bank Sectoral Index",
+        "isin": "INX000000003",
+        "base_price": 61000.00,
+        "yearly_high": 63000.00,
+        "yearly_low": 50000.00,
+        "exchange": "NSE"
+    },
+    {
         "symbol": "RELIANCE",
         "company_name": "Reliance Industries Limited",
         "isin": "INE002A01018",
-        "base_price": 2950.00,
-        "yearly_high": 3217.90,
-        "yearly_low": 2220.30,
+        "base_price": 1340.00,
+        "yearly_high": 1611.80,
+        "yearly_low": 1152.20,
         "exchange": "NSE"
     },
     {
         "symbol": "TCS",
         "company_name": "Tata Consultancy Services Limited",
         "isin": "INE467B01029",
-        "base_price": 3820.00,
-        "yearly_high": 4254.75,
-        "yearly_low": 3313.00,
+        "base_price": 2445.00,
+        "yearly_high": 3100.00,
+        "yearly_low": 2200.00,
         "exchange": "NSE"
     },
     {
         "symbol": "HDFCBANK",
         "company_name": "HDFC Bank Limited",
         "isin": "INE040A01034",
-        "base_price": 1510.00,
-        "yearly_high": 1757.50,
-        "yearly_low": 1363.55,
+        "base_price": 802.00,
+        "yearly_high": 900.00,
+        "yearly_low": 700.00,
         "exchange": "NSE"
     },
     {
         "symbol": "INFY",
         "company_name": "Infosys Limited",
         "isin": "INE009A01021",
-        "base_price": 1495.00,
-        "yearly_high": 1733.00,
-        "yearly_low": 1358.35,
+        "base_price": 1152.00,
+        "yearly_high": 1350.00,
+        "yearly_low": 1050.00,
         "exchange": "NSE"
     },
     {
         "symbol": "ICICIBANK",
         "company_name": "ICICI Bank Limited",
         "isin": "INE090A01021",
-        "base_price": 1120.00,
-        "yearly_high": 1257.90,
-        "yearly_low": 912.40,
+        "base_price": 1579.00,
+        "yearly_high": 1650.00,
+        "yearly_low": 1200.00,
         "exchange": "NSE"
     },
     {
-        "symbol": "AAPL",
-        "company_name": "Apple Inc.",
-        "isin": "US0378331005",
-        "base_price": 185.00,
-        "yearly_high": 199.62,
-        "yearly_low": 164.08,
-        "exchange": "NASDAQ"
+        "symbol": "SBIN",
+        "company_name": "State Bank of India",
+        "isin": "INE062A01020",
+        "base_price": 1078.00,
+        "yearly_high": 1234.00,
+        "yearly_low": 933.00,
+        "exchange": "NSE"
     },
     {
-        "symbol": "MSFT",
-        "company_name": "Microsoft Corporation",
-        "isin": "US5949181045",
-        "base_price": 420.00,
-        "yearly_high": 468.35,
-        "yearly_low": 309.45,
-        "exchange": "NASDAQ"
+        "symbol": "BHARTIARTL",
+        "company_name": "Bharti Airtel Limited",
+        "isin": "INE397D01024",
+        "base_price": 2102.00,
+        "yearly_high": 2250.00,
+        "yearly_low": 1500.00,
+        "exchange": "NSE"
     },
     {
-        "symbol": "NVDA",
-        "company_name": "NVIDIA Corporation",
-        "isin": "US67066G1040",
-        "base_price": 890.00,
-        "yearly_high": 974.00,
-        "yearly_low": 392.30,
-        "exchange": "NASDAQ"
+        "symbol": "LT",
+        "company_name": "Larsen & Toubro Limited",
+        "isin": "INE018A01030",
+        "base_price": 4172.00,
+        "yearly_high": 4400.00,
+        "yearly_low": 3200.00,
+        "exchange": "NSE"
     },
     {
-        "symbol": "TSLA",
-        "company_name": "Tesla, Inc.",
-        "isin": "US88160R1014",
-        "base_price": 175.00,
-        "yearly_high": 271.00,
-        "yearly_low": 138.80,
-        "exchange": "NASDAQ"
+        "symbol": "ITC",
+        "company_name": "ITC Limited",
+        "isin": "INE154A01025",
+        "base_price": 284.00,
+        "yearly_high": 350.00,
+        "yearly_low": 240.00,
+        "exchange": "NSE"
     },
     {
-        "symbol": "JPM",
-        "company_name": "JPMorgan Chase & Co.",
-        "isin": "US46625H1005",
-        "base_price": 198.00,
-        "yearly_high": 205.88,
-        "yearly_low": 140.50,
-        "exchange": "NYSE"
+        "symbol": "ADANIENT",
+        "company_name": "Adani Enterprises Limited",
+        "isin": "INE423A01024",
+        "base_price": 2727.00,
+        "yearly_high": 3743.00,
+        "yearly_low": 2142.00,
+        "exchange": "NSE"
+    },
+    {
+        "symbol": "TATAMOTORS",
+        "company_name": "Tata Motors Limited",
+        "isin": "INE155A01022",
+        "base_price": 294.00,
+        "yearly_high": 420.00,
+        "yearly_low": 250.00,
+        "exchange": "NSE"
+    },
+    {
+        "symbol": "ETERNAL",
+        "company_name": "Eternal Limited (Zomato)",
+        "isin": "INE758T01015",
+        "base_price": 365.00,
+        "yearly_high": 410.00,
+        "yearly_low": 180.00,
+        "exchange": "NSE"
     }
 ]
 

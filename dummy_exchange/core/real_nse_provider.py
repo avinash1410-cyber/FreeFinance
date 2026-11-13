@@ -2,6 +2,8 @@ import os
 import time
 import random
 import requests
+from requests.adapters import HTTPAdapter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Optional
 from core.base_provider import BaseExchangeProvider
@@ -27,11 +29,20 @@ class RealNSEProvider(BaseExchangeProvider):
             self.securities[s["symbol"]] = SecurityState(s)
 
         self.matching_engine = MatchingEngine(self)
-        self._quote_cache: Dict[str, dict] = {}
+        self._quote_cache: Dict[str, MarketQuote] = {}
         self._quote_cache_time: Dict[str, float] = {}
         self._candle_cache: Dict[str, List[Candle]] = {}
         self._candle_cache_time: Dict[str, float] = {}
-        self.cache_ttl = 10.0  # 10 seconds cache for real quotes
+        self.cache_ttl = 3.0  # 3 seconds cache for live streaming quotes
+
+        # Connection pooling session for low-latency HTTP keep-alive
+        self.session = requests.Session()
+        adapter = HTTPAdapter(pool_connections=20, pool_maxsize=20, max_retries=1)
+        self.session.mount("https://", adapter)
+        self.session.mount("http://", adapter)
+        self.session.headers.update({
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        })
 
     def _normalize_symbol(self, symbol: str) -> str:
         sym = symbol.strip().upper()
@@ -48,7 +59,12 @@ class RealNSEProvider(BaseExchangeProvider):
             "NASDAQ": "^NDX",
             "NASDAQ100": "^NDX",
             "NASDAQ 100": "^NDX",
-            "^NDX": "^NDX"
+            "^NDX": "^NDX",
+            "ZOMATO": "ETERNAL.NS",
+            "ETERNAL": "ETERNAL.NS",
+            "TATAMOTORS": "TMPV.NS",
+            "TMPV": "TMPV.NS",
+            "TMCV": "TMCV.NS",
         }
         if sym in index_map:
             return index_map[sym]
@@ -61,18 +77,14 @@ class RealNSEProvider(BaseExchangeProvider):
     def _fetch_yahoo_chart(self, symbol: str, interval: str = "1d", range_str: str = "1mo") -> Optional[dict]:
         yahoo_sym = self._normalize_symbol(symbol)
         url = f"https://query1.finance.yahoo.com/v8/finance/chart/{yahoo_sym}?interval={interval}&range={range_str}"
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"
-        }
         try:
-            res = requests.get(url, headers=headers, timeout=4.0)
+            res = self.session.get(url, timeout=3.0)
             if res.status_code == 200:
                 data = res.json()
                 result = data.get("chart", {}).get("result")
                 if result and len(result) > 0:
                     return result[0]
-        except Exception as e:
-            # Sandbox or offline fallback
+        except Exception:
             pass
         return None
 
@@ -134,7 +146,11 @@ class RealNSEProvider(BaseExchangeProvider):
         if sym in self._quote_cache and (now - self._quote_cache_time.get(sym, 0)) < self.cache_ttl:
             return self._quote_cache[sym]
 
-        chart_data = self._fetch_yahoo_chart(sym, interval="1d", range_str="5d")
+        # First try intraday 1m for live ticking price during market hours
+        chart_data = self._fetch_yahoo_chart(sym, interval="1m", range_str="1d")
+        if not chart_data or "meta" not in chart_data or "regularMarketPrice" not in chart_data.get("meta", {}):
+            chart_data = self._fetch_yahoo_chart(sym, interval="1d", range_str="5d")
+
         sec = self.securities.get(sym)
 
         if chart_data and "meta" in chart_data:
@@ -209,12 +225,10 @@ class RealNSEProvider(BaseExchangeProvider):
         return None
 
     def get_all_quotes(self) -> List[MarketQuote]:
-        quotes = []
-        for sym in self.securities.keys():
-            q = self.get_quote(sym)
-            if q:
-                quotes.append(q)
-        return quotes
+        symbols = list(self.securities.keys())
+        with ThreadPoolExecutor(max_workers=min(len(symbols), 10)) as executor:
+            results = list(executor.map(self.get_quote, symbols))
+        return [q for q in results if q is not None]
 
     def get_depth(self, symbol: str) -> Optional[OrderBookDepth]:
         sym = symbol.upper()

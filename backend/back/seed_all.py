@@ -23,22 +23,34 @@ def seed_everything():
         "Automotive & EV": Categories.objects.get_or_create(name="Automotive & EV")[0],
         "Banking & Finance": Categories.objects.get_or_create(name="Banking & Finance")[0],
         "Energy & Conglomerate": Categories.objects.get_or_create(name="Energy & Conglomerate")[0],
+        "Telecom & FMCG": Categories.objects.get_or_create(name="Telecom & FMCG")[0],
     }
 
-    # 2. Stocks
+    # Remove any legacy US stocks
+    Stock.objects.filter(name__icontains="AAPL").delete()
+    Stock.objects.filter(name__icontains="MSFT").delete()
+    Stock.objects.filter(name__icontains="NVDA").delete()
+    Stock.objects.filter(name__icontains="TSLA").delete()
+    Stock.objects.filter(name__icontains="JPM").delete()
+
+    # 2. Stocks (Indian Bluechips & High Growth NSE Equities)
     stock_specs = [
-        {"name": "Apple Inc. (AAPL)", "price": 185, "market_cap": "2.85T", "cat": cats["Technology"]},
-        {"name": "Microsoft Corp. (MSFT)", "price": 420, "market_cap": "3.12T", "cat": cats["Technology"]},
-        {"name": "NVIDIA Corp. (NVDA)", "price": 890, "market_cap": "2.20T", "cat": cats["Technology"]},
-        {"name": "Tesla Inc. (TSLA)", "price": 175, "market_cap": "558B", "cat": cats["Automotive & EV"]},
-        {"name": "JPMorgan Chase (JPM)", "price": 198, "market_cap": "569B", "cat": cats["Banking & Finance"]},
-        {"name": "Reliance Industries (RELIANCE)", "price": 2950, "market_cap": "240B", "cat": cats["Energy & Conglomerate"]},
-        {"name": "Tata Consultancy (TCS)", "price": 3820, "market_cap": "165B", "cat": cats["Technology"]},
-        {"name": "HDFC Bank (HDFCBANK)", "price": 1510, "market_cap": "138B", "cat": cats["Banking & Finance"]},
+        {"name": "Reliance Industries (RELIANCE)", "price": 1342, "market_cap": "₹18.15T", "cat": cats["Energy & Conglomerate"]},
+        {"name": "Tata Consultancy (TCS)", "price": 2445, "market_cap": "₹8.85T", "cat": cats["Technology"]},
+        {"name": "HDFC Bank (HDFCBANK)", "price": 802, "market_cap": "₹12.20T", "cat": cats["Banking & Finance"]},
+        {"name": "Infosys (INFY)", "price": 1152, "market_cap": "₹4.78T", "cat": cats["Technology"]},
+        {"name": "ICICI Bank (ICICIBANK)", "price": 1579, "market_cap": "₹11.10T", "cat": cats["Banking & Finance"]},
+        {"name": "State Bank of India (SBIN)", "price": 1078, "market_cap": "₹9.62T", "cat": cats["Banking & Finance"]},
+        {"name": "Bharti Airtel (BHARTIARTL)", "price": 2102, "market_cap": "₹11.95T", "cat": cats["Telecom & FMCG"]},
+        {"name": "Larsen & Toubro (LT)", "price": 4172, "market_cap": "₹5.73T", "cat": cats["Energy & Conglomerate"]},
+        {"name": "ITC (ITC)", "price": 284, "market_cap": "₹3.55T", "cat": cats["Telecom & FMCG"]},
+        {"name": "Adani Enterprises (ADANIENT)", "price": 2727, "market_cap": "₹3.11T", "cat": cats["Energy & Conglomerate"]},
+        {"name": "Tata Motors (TATAMOTORS)", "price": 294, "market_cap": "₹1.08T", "cat": cats["Automotive & EV"]},
+        {"name": "Eternal Limited (ETERNAL)", "price": 365, "market_cap": "₹3.22T", "cat": cats["Technology"]},
     ]
 
     for spec in stock_specs:
-        Stock.objects.get_or_create(
+        st, created = Stock.objects.get_or_create(
             name=spec["name"],
             defaults={
                 "price": spec["price"],
@@ -46,6 +58,11 @@ def seed_everything():
                 "cat": spec["cat"]
             }
         )
+        if not created:
+            st.price = spec["price"]
+            st.market_cap = spec["market_cap"]
+            st.cat = spec["cat"]
+            st.save()
 
     # 3. Initial Pro Traders
     trader_specs = [
