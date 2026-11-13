@@ -13,11 +13,14 @@ export const extractSymbol = (name) => {
 export const LiveMarketProvider = ({ children }) => {
   const [ticks, setTicks] = useState({});
   const [isConnected, setIsConnected] = useState(false);
+  const [isMarketOpen, setIsMarketOpen] = useState(false);
+  const [marketSession, setMarketSession] = useState('CLOSED');
+  const [marketStatusMessage, setMarketStatusMessage] = useState('Market Closed');
   const [lastTickTime, setLastTickTime] = useState(null);
   const wsRef = useRef(null);
   const reconnectTimeoutRef = useRef(null);
 
-  const processTickBatch = useCallback((tickList) => {
+  const processTickBatch = useCallback((tickList, marketOpenOverride = null) => {
     if (!Array.isArray(tickList)) return;
 
     setTicks((prev) => {
@@ -29,7 +32,9 @@ export const LiveMarketProvider = ({ children }) => {
         const prevTick = prev[sym];
         let flash = null;
 
-        if (prevTick && prevTick.ltp !== undefined) {
+        const effectiveMarketOpen = marketOpenOverride !== null ? marketOpenOverride : isMarketOpen;
+
+        if (effectiveMarketOpen && prevTick && prevTick.ltp !== undefined) {
           if (t.ltp > prevTick.ltp) flash = 'up';
           else if (t.ltp < prevTick.ltp) flash = 'down';
         }
@@ -59,6 +64,26 @@ export const LiveMarketProvider = ({ children }) => {
     });
 
     setLastTickTime(new Date().toLocaleTimeString());
+  }, [isMarketOpen]);
+
+  // Initial and periodic Market Status Check
+  useEffect(() => {
+    const fetchStatus = () => {
+      axios
+        .get('/api/v1/exchange/status')
+        .then((res) => {
+          if (res.data) {
+            setIsMarketOpen(Boolean(res.data.is_open));
+            setMarketSession(res.data.session || (res.data.is_open ? 'REGULAR_OPEN' : 'CLOSED'));
+            setMarketStatusMessage(res.data.message || '');
+          }
+        })
+        .catch(() => {});
+    };
+
+    fetchStatus();
+    const statusTimer = setInterval(fetchStatus, 15000);
+    return () => clearInterval(statusTimer);
   }, []);
 
   // Connect to Exchange WebSocket
@@ -78,8 +103,13 @@ export const LiveMarketProvider = ({ children }) => {
         ws.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
+            if (data.is_open !== undefined) {
+              setIsMarketOpen(Boolean(data.is_open));
+              setMarketSession(data.session || (data.is_open ? 'REGULAR_OPEN' : 'CLOSED'));
+              setMarketStatusMessage(data.message || '');
+            }
             if (data.type === 'TICK_BROADCAST' && Array.isArray(data.ticks)) {
-              processTickBatch(data.ticks);
+              processTickBatch(data.ticks, Boolean(data.is_open));
             }
           } catch (err) {
             console.error('Error parsing tick message:', err);
@@ -103,7 +133,7 @@ export const LiveMarketProvider = ({ children }) => {
 
     connectWs();
 
-    // Secondary HTTP fallback polling every 1.5s to ensure continuous tick flow
+    // Secondary HTTP fallback polling every 3s
     const pollInterval = setInterval(() => {
       axios
         .get('/api/v1/market/quotes')
@@ -130,7 +160,7 @@ export const LiveMarketProvider = ({ children }) => {
           }
         })
         .catch(() => {});
-    }, 1500);
+    }, 3000);
 
     return () => {
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
@@ -187,6 +217,9 @@ export const LiveMarketProvider = ({ children }) => {
       value={{
         ticks,
         isConnected,
+        isMarketOpen,
+        marketSession,
+        marketStatusMessage,
         lastTickTime,
         getLiveQuote,
         extractSymbol,

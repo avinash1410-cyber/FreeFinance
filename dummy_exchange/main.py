@@ -20,15 +20,24 @@ async def background_tick_broadcaster():
     """Continuously updates market ticks and broadcasts to WebSocket subscribers."""
     while True:
         try:
-            if hasattr(exchange_provider, 'tick_all'):
-                exchange_provider.tick_all()
-            elif hasattr(exchange_provider, 'simulator'):
-                exchange_provider.simulator.tick_all()
+            status = exchange_provider.get_market_status()
+            is_open = getattr(status, 'is_open', True)
+
+            # STRICT NSE HOURS: Only simulate continuous micro-ticks if market is OPEN
+            if is_open:
+                if hasattr(exchange_provider, 'tick_all'):
+                    exchange_provider.tick_all()
+                elif hasattr(exchange_provider, 'simulator'):
+                    exchange_provider.simulator.tick_all()
+
             quotes = exchange_provider.get_all_quotes()
             # Broadcast top quote tick summary
             payload = {
                 "type": "TICK_BROADCAST",
                 "exchange": EXCHANGE_CODE,
+                "is_open": is_open,
+                "session": getattr(status, 'session', 'REGULAR_OPEN'),
+                "message": getattr(status, 'message', ''),
                 "ticks": [
                     {
                         "symbol": q.symbol,
@@ -53,7 +62,7 @@ async def background_tick_broadcaster():
             await ws_manager.broadcast(payload)
         except Exception as e:
             print(f"[Broadcaster Error]: {e}")
-        await asyncio.sleep(TICK_INTERVAL_SEC)
+        await asyncio.sleep(TICK_INTERVAL_SEC if is_open else 3.0)
 
 
 @asynccontextmanager

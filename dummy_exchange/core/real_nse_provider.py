@@ -88,15 +88,48 @@ class RealNSEProvider(BaseExchangeProvider):
             pass
         return None
 
+    @staticmethod
+    def get_ist_now() -> datetime:
+        return datetime.now(timezone(timedelta(hours=5, minutes=30)))
+
+    def is_market_open(self) -> bool:
+        """
+        Strict NSE / BSE Cash Equity Market Hours:
+        - Monday to Friday: 09:15 AM to 03:30 PM IST (15:30)
+        - Saturday & Sunday: CLOSED
+        """
+        ist = self.get_ist_now()
+        # Weekend check (5=Saturday, 6=Sunday)
+        if ist.weekday() >= 5:
+            return False
+
+        market_open = ist.replace(hour=9, minute=15, second=0, microsecond=0)
+        market_close = ist.replace(hour=15, minute=30, second=0, microsecond=0)
+        return market_open <= ist <= market_close
+
     def get_market_status(self) -> MarketStatus:
-        now = datetime.now(timezone.utc)
+        ist = self.get_ist_now()
+        is_open = self.is_market_open()
+
+        if is_open:
+            session = TradingSession.REGULAR_OPEN
+            msg = "NSE Market Open (Regular trading session 09:15 AM - 03:30 PM IST)"
+        else:
+            session = TradingSession.CLOSED
+            if ist.weekday() >= 5:
+                msg = "NSE Market Closed (Weekend). Reopens Monday at 09:15 AM IST."
+            elif ist.hour < 9 or (ist.hour == 9 and ist.minute < 15):
+                msg = "NSE Market Closed. Pre-open session begins at 09:00 AM IST."
+            else:
+                msg = "NSE Market Closed for the day (Official close at 03:30 PM IST). Reopens tomorrow at 09:15 AM IST."
+
         return MarketStatus(
             exchange=self.exchange_code,
-            session=TradingSession.REGULAR_OPEN,
-            trading_day=now.strftime("%Y-%m-%d"),
-            server_time=now.isoformat(),
-            is_open=True,
-            message="NSE Live Market Data Feed Active."
+            session=session,
+            trading_day=ist.strftime("%Y-%m-%d"),
+            server_time=ist.isoformat(),
+            is_open=is_open,
+            message=msg
         )
 
     def list_instruments(self) -> List[SecurityMaster]:
@@ -146,9 +179,12 @@ class RealNSEProvider(BaseExchangeProvider):
         if sym in self._quote_cache and (now - self._quote_cache_time.get(sym, 0)) < self.cache_ttl:
             return self._quote_cache[sym]
 
-        # First try intraday 1m for live ticking price during market hours
-        chart_data = self._fetch_yahoo_chart(sym, interval="1m", range_str="1d")
-        if not chart_data or "meta" not in chart_data or "regularMarketPrice" not in chart_data.get("meta", {}):
+        is_open = self.is_market_open()
+        if is_open:
+            chart_data = self._fetch_yahoo_chart(sym, interval="1m", range_str="1d")
+            if not chart_data or "meta" not in chart_data or "regularMarketPrice" not in chart_data.get("meta", {}):
+                chart_data = self._fetch_yahoo_chart(sym, interval="1d", range_str="5d")
+        else:
             chart_data = self._fetch_yahoo_chart(sym, interval="1d", range_str="5d")
 
         sec = self.securities.get(sym)
@@ -226,6 +262,10 @@ class RealNSEProvider(BaseExchangeProvider):
 
     def tick_all(self):
         """Micro-tick generator simulating live NSE order book & trade ticks anchored to real market prices."""
+        # STRICT REAL-MARKET HOURS: If the market is closed, freeze completely! No ticks!
+        if not self.is_market_open():
+            return
+
         for sym, sec in self.securities.items():
             if sym not in self._quote_cache:
                 continue

@@ -19,6 +19,23 @@ class ExchangeClient:
     """Client for communicating with the Exchange Microservice."""
 
     @classmethod
+    def get_market_status(cls):
+        """Fetches current exchange trading status (is_open, session, message)."""
+        try:
+            url = f"{EXCHANGE_BASE_URL}/api/v1/exchange/status"
+            res = requests.get(url, timeout=2.5)
+            if res.status_code == 200:
+                return res.json()
+        except Exception as e:
+            print(f"[ExchangeClient.get_market_status Error]: {e}")
+        return {
+            "exchange": "NSE",
+            "is_open": False,
+            "session": "CLOSED",
+            "message": "Market Closed (Official NSE Close at 03:30 PM IST)."
+        }
+
+    @classmethod
     def get_all_quotes(cls):
         """Fetches batch L1 quotes from the exchange."""
         try:

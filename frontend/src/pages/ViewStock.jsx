@@ -131,9 +131,9 @@ const LiveRadarBadge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
+  background: ${({ isClosed }) => (isClosed ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)')};
+  border: 1px solid ${({ isClosed }) => (isClosed ? 'rgba(239, 68, 68, 0.3)' : 'rgba(16, 185, 129, 0.3)')};
+  color: ${({ isClosed }) => (isClosed ? '#f87171' : '#34d399')};
   font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
@@ -145,8 +145,8 @@ const LiveRadarBadge = styled.span`
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 8px #10b981;
+    background: ${({ isClosed }) => (isClosed ? '#ef4444' : '#10b981')};
+    box-shadow: 0 0 8px ${({ isClosed }) => (isClosed ? '#ef4444' : '#10b981')};
   }
 `;
 
@@ -526,7 +526,7 @@ function ViewStock() {
   const [inWatchlist, setInWatchlist] = useState(false);
 
   const { user } = useContext(AuthContext);
-  const { getLiveQuote } = useContext(LiveMarketContext) || {};
+  const { getLiveQuote, isMarketOpen } = useContext(LiveMarketContext) || {};
   const navigate = useNavigate();
   const api = useAxios();
 
@@ -664,13 +664,15 @@ function ViewStock() {
                         <BadgeRow>
                           <CapBadge>Market Cap: {stock.market_cap || 'Large Cap'}</CapBadge>
                           {meta.sector && <SectorBadge>{meta.sector}</SectorBadge>}
-                          <LiveRadarBadge>LIVE NSE</LiveRadarBadge>
+                          <LiveRadarBadge isClosed={!isMarketOpen}>
+                            {isMarketOpen ? 'LIVE NSE' : 'MARKET CLOSED'}
+                          </LiveRadarBadge>
                         </BadgeRow>
                       </div>
                     </TickerInfo>
 
                     <PriceCol>
-                      <Price flash={live?.flash}>
+                      <Price flash={isMarketOpen ? live?.flash : null}>
                         ₹{Number(currentPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </Price>
                       <Change style={{ color: isUp ? '#10b981' : '#ef4444' }}>
@@ -682,10 +684,14 @@ function ViewStock() {
 
                   <ActionRow>
                     <BuyBtn onClick={() => handleOpenPopup('buy')}>
-                      {stock.isIndex ? `Trade Call / Long ${stock.symbol}` : 'Buy Stock'}
+                      {isMarketOpen
+                        ? (stock.isIndex ? `Trade Call / Long ${stock.symbol}` : 'Buy Stock')
+                        : (stock.isIndex ? `Trade Call / Long (AMO)` : 'Buy Stock (AMO)')}
                     </BuyBtn>
                     <SellBtn onClick={() => handleOpenPopup('sell')}>
-                      {stock.isIndex ? `Trade Put / Short ${stock.symbol}` : 'Sell Position'}
+                      {isMarketOpen
+                        ? (stock.isIndex ? `Trade Put / Short ${stock.symbol}` : 'Sell Position')
+                        : (stock.isIndex ? `Trade Put / Short (AMO)` : 'Sell Position (AMO)')}
                     </SellBtn>
                     <WatchlistBtn
                       inWatchlist={inWatchlist}

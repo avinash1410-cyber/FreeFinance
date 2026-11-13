@@ -199,6 +199,14 @@ class MarketSimulator:
             self.securities[s["symbol"]] = SecurityState(s)
 
     def tick_all(self):
+        ist = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+        if ist.weekday() >= 5:
+            return
+        market_open = ist.replace(hour=9, minute=15, second=0, microsecond=0)
+        market_close = ist.replace(hour=15, minute=30, second=0, microsecond=0)
+        if not (market_open <= ist <= market_close):
+            return
+
         for sec in self.securities.values():
             sec.update_tick()
 

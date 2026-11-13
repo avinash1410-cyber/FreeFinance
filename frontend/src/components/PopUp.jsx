@@ -569,7 +569,7 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
 
   const api = useAxios();
   const { showToast } = useToast();
-  const { getLiveQuote, ticks } = useContext(LiveMarketContext) || {};
+  const { getLiveQuote, ticks, isMarketOpen } = useContext(LiveMarketContext) || {};
   const { isDematVerified, dematFunds, connectSandbox, connectLiveUpstox } = useDematVerification();
 
   // Reset side when opened
@@ -729,6 +729,10 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
     }
   }
 
+  if (!isMarketOpen && !submitting && !hasFundDeficit && !isDeliverySellBlocked && actionType !== 'add') {
+    actionBtnText += ' [AMO]';
+  }
+
   const handleAction = async () => {
     if (isActionDisabled) return;
     setSubmitting(true);
@@ -815,13 +819,18 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
               <CompanyName title={meta.name}>{meta.name}</CompanyName>
               <PriceRow>
                 <span>{meta.code}</span>
-                <LivePrice isUp={isUp} flash={flash}>
+                <LivePrice isUp={isUp} flash={isMarketOpen ? flash : null}>
                   ₹{Number(currentMarketPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </LivePrice>
                 <ChangePill isUp={isUp}>
                   {isUp ? <TrendingUpIcon style={{ fontSize: 13 }} /> : <TrendingDownIcon style={{ fontSize: 13 }} />}
                   {pChange > 0 ? '+' : ''}{Number(pChange).toFixed(2)}%
                 </ChangePill>
+                {!isMarketOpen && (
+                  <span style={{ fontSize: 10, background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.35)', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
+                    CLOSED
+                  </span>
+                )}
               </PriceRow>
             </HeaderTitles>
           </HeaderLeft>
@@ -1022,6 +1031,17 @@ export default function PopUp({ open, onClose, actionType, stockId, stock = null
             </SideTabs>
 
             <Body>
+              {!isMarketOpen && (
+                <AlertCard type="warning" style={{ marginBottom: 12 }}>
+                  <AlertTitle type="warning">
+                    <span>🔴 Exchange Closed — AMO Active</span>
+                  </AlertTitle>
+                  <AlertDesc>
+                    NSE market is closed (Normal trading hours: 09:15 AM - 03:30 PM IST). Your order will be placed as an <strong>After-Market Order (AMO)</strong> at the official close rate of ₹{Number(currentMarketPrice).toFixed(2)}.
+                  </AlertDesc>
+                </AlertCard>
+              )}
+
               {/* Product Type (Delivery CNC vs Intraday MIS) */}
               <ProductPillsRow>
                 <ProductPill

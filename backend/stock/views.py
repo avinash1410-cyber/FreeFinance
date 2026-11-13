@@ -171,3 +171,10 @@ def StockWeeklyAPIView(request, pk=None, format=None):
         return Response(StockSerializer(data).data)
     except Stock.DoesNotExist:
         return Response({"response": "Not valid id"}, status=status.HTTP_404_NOT_FOUND)
+
+
+@api_view(['GET'])
+def MarketStatusAPIView(request):
+    """Returns exchange trading session status (is_open, session, message)."""
+    status_data = ExchangeClient.get_market_status()
+    return Response(status_data, status=status.HTTP_200_OK)

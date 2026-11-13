@@ -40,11 +40,11 @@ const LiveBadge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #10b981;
+  color: ${({ isClosed }) => (isClosed ? '#f87171' : '#10b981')};
   font-weight: 700;
   font-size: 11px;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: ${({ isClosed }) => (isClosed ? 'rgba(239, 68, 68, 0.14)' : 'rgba(16, 185, 129, 0.12)')};
+  border: 1px solid ${({ isClosed }) => (isClosed ? 'rgba(239, 68, 68, 0.35)' : 'rgba(16, 185, 129, 0.3)')};
   padding: 3px 8px;
   border-radius: 999px;
   letter-spacing: 0.4px;
@@ -54,10 +54,10 @@ const Dot = styled.span`
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #10b981;
-  box-shadow: 0 0 8px #10b981;
+  background-color: ${({ isClosed }) => (isClosed ? '#ef4444' : '#10b981')};
+  box-shadow: 0 0 8px ${({ isClosed }) => (isClosed ? '#ef4444' : '#10b981')};
   display: inline-block;
-  animation: ${pulse} 1.5s infinite ease-in-out;
+  animation: ${({ isClosed }) => (isClosed ? 'none' : 'none')};
 `;
 
 const TickerScroll = styled.div`
@@ -99,15 +99,19 @@ const TickerItem = styled.span`
 `;
 
 const Announcement = () => {
-  const { ticks, isConnected } = useContext(LiveMarketContext) || {};
+  const { ticks, isConnected, isMarketOpen } = useContext(LiveMarketContext) || {};
   const tickList = ticks ? Object.values(ticks) : [];
 
   return (
     <Container>
       <StatusCol>
-        <LiveBadge>
-          <Dot />
-          <span>{isConnected ? "LIVE EXCHANGE FEED" : "EXCHANGE CONNECTING"}</span>
+        <LiveBadge isClosed={!isMarketOpen}>
+          <Dot isClosed={!isMarketOpen} />
+          <span>
+            {isMarketOpen
+              ? (isConnected ? "LIVE EXCHANGE FEED" : "EXCHANGE CONNECTING")
+              : "MARKET CLOSED (OFFICIAL CLOSE)"}
+          </span>
         </LiveBadge>
       </StatusCol>
 

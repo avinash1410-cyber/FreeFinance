@@ -9,10 +9,12 @@ from stock.views import (
     StockWeeklyAPIView,
     StockYearlyAPIView,
     IndexCandlesAPIView,
+    MarketStatusAPIView,
 )
 
 urlpatterns = [
     path('', Home.as_view(), name='home'),
+    path('status/', MarketStatusAPIView, name='market_status'),
     path('weekly/', Home.as_view(), name='home_weekly'),
     path('monthly/', Home.as_view(), name='home_monthly'),
     path('yearly/', Home.as_view(), name='home_yearly'),    
