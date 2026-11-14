@@ -44,8 +44,8 @@ class TraderClientAPIView(APIView):
                 data = dict(serializer.data)
 
                 # Compute rich live performance analytics
-                invested = rel.invested or 100000
-                cash_balance = client.balance or 0
+                invested = rel.allocated_capital or rel.invested or 100000
+                cash_balance = rel.available_cash if rel.available_cash is not None else (rel.invested or 0)
                 orders = rel.orders.all()
                 holdings_val = 0
                 cost_basis = 0
@@ -83,11 +83,14 @@ class TraderClientAPIView(APIView):
                 win_rate = round((winning_trades / len(orders)) * 100) if orders else 100
 
                 data['invested'] = invested
+                data['allocated_capital'] = invested
                 data['cash_balance'] = cash_balance
+                data['available_cash'] = cash_balance
                 data['holdings_valuation'] = holdings_val
                 data['current_valuation'] = current_valuation
                 data['profit_loss'] = profit_loss
                 data['profit_loss_pct'] = profit_loss_pct
+                data['performance_fee_pct'] = rel.performance_fee_pct or trader.performance_fee_pct or 15
                 data['win_rate'] = win_rate
                 data['orders'] = orders_enriched
 
@@ -228,27 +231,24 @@ class My_Clients_TraderAPIView(APIView):
                 # Fetch relationship data
                 rel = RelationShip.objects.filter(trader=trader, cust=client_cust).first()
                 if rel:
-                    invested = rel.invested or 100000
-                    # Calculate live current valuation from orders + cash balance
+                    invested = rel.allocated_capital or rel.invested or 100000
+                    cash_balance = rel.available_cash if rel.available_cash is not None else (rel.invested or 0)
                     orders = rel.orders.all()
                     orders_count = orders.count()
-                    holdings_val = 0
-                    for o in orders:
-                        st_price = o.stock.price if o.stock else (o.orderPrice or 100)
-                        qty = o.quantity or 1
-                        holdings_val += (st_price * qty)
+                    holdings_val = sum((o.stock.price if o.stock else (o.orderPrice or 100)) * (o.quantity or 1) for o in orders)
 
-                    current_valuation = holdings_val + (client_cust.balance or 0)
-                    if not current_valuation and rel.Turnout:
-                        current_valuation = rel.Turnout
-
+                    current_valuation = holdings_val + cash_balance
                     profit_loss = current_valuation - invested
                     profit_loss_pct = round((profit_loss / invested) * 100, 2) if invested else 0
 
                     item['invested'] = invested
+                    item['allocated_capital'] = invested
+                    item['available_cash'] = cash_balance
+                    item['holdings_valuation'] = holdings_val
                     item['current_valuation'] = current_valuation
                     item['profit_loss'] = profit_loss
                     item['profit_loss_pct'] = profit_loss_pct
+                    item['performance_fee_pct'] = rel.performance_fee_pct or trader.performance_fee_pct or 15
                     item['orders_count'] = orders_count
                     item['relationship_id'] = rel.id
                 else:
@@ -281,116 +281,158 @@ class My_Clients_TraderAPIView(APIView):
 from django.db.models import Q
 
 class TraderClientBuyAPIView(APIView):
-    permission_classes=[IsAuthenticated]
-    def post(self,request,pk=None):
+    permission_classes = [IsAuthenticated]
+    def post(self, request, pk=None):
         if pk:
-            client=Customer.objects.get(id=pk)
-            cust=Customer.objects.get(user=request.user)
-            trader=Trader.objects.get(cust=cust)
+            try:
+                client = Customer.objects.get(id=pk)
+                cust = Customer.objects.get(user=request.user)
+                trader = Trader.objects.get(cust=cust)
+            except (Customer.DoesNotExist, Trader.DoesNotExist):
+                return Response({'response': 'Trader or client profile not found.'}, status=status.HTTP_404_NOT_FOUND)
+
             if not trader.is_verified:
                 return Response({'response': 'Trader is not verified via Upstox Demat. Trading actions are disabled until verified.', 'requires_demat_verification': True}, status=status.HTTP_403_FORBIDDEN)
-            stock_id=request.data["stock_id"]
-            amount=int(request.data["amount"])
-            quantity=0
-            stock=Stock.objects.get(id=stock_id)
-            if int(amount)<stock.price:
-                message=f'Your amount is so much low please send at least Rs.{stock.price}.'
-                return Response({'response': message}, status=status.HTTP_200_OK)
-            quantity=amount//int(stock.price)
+            
+            stock_id = request.data.get("stock_id")
+            amount = int(request.data.get("amount", 0))
             try:
-                order = Order.objects.get(cust=cust, stock=stock,buy=trader)
-                order.quantity += int(quantity)
-                
-                order.amount += int(amount)  # Incrementing the amount
-                order.save()
-            except Order.DoesNotExist:
-                order = Order.objects.create(
-                    quantity=quantity,
-                    amount=amount,
-                    cust=client,
-                    stock=stock,
-                    buy=trader,
-                )
-            order.quantity += int(quantity)
-            previous_balance = order.amount
-            previous_balance = int(previous_balance) if previous_balance else 0
-            order.amount = previous_balance+int(amount)  # Incrementing the amount
-            order.save()
-            rel=RelationShip.objects.get(cust=client,trader=trader)
-            rel.orders.add(order)
-            previous_balance = rel.invested
-            previous_balance = int(previous_balance) if previous_balance else 0
+                stock = Stock.objects.get(id=stock_id)
+            except Stock.DoesNotExist:
+                return Response({'response': 'Selected stock does not exist.'}, status=status.HTTP_404_NOT_FOUND)
 
-            rel.invested=previous_balance-int(amount)
+            stock_price = int(stock.price)
+            if amount < stock_price:
+                return Response({'response': f'Allocation too low: ₹{amount}. Minimum 1 share of {stock.name} is ₹{stock_price}.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            quantity = amount // stock_price
+            actual_cost = quantity * stock_price
+
+            try:
+                rel = RelationShip.objects.get(cust=client, trader=trader)
+            except RelationShip.DoesNotExist:
+                return Response({'response': 'No active relationship found between trader and this client.'}, status=status.HTTP_404_NOT_FOUND)
+
+            available_cash = rel.available_cash if rel.available_cash is not None else (rel.invested or 0)
+            if available_cash < actual_cost:
+                return Response({
+                    'response': f"Insufficient Escrow Cash. Client's available escrow cash is ₹{available_cash:,}, but this order costs ₹{actual_cost:,}. Investor must allocate more capital.",
+                    'available_cash': available_cash,
+                    'required_cost': actual_cost
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            # Deduct from client's escrow available cash
+            rel.available_cash = available_cash - actual_cost
+            rel.invested = rel.available_cash
             rel.save()
-            # Invalidate Redis cache for this client & trader
+
+            # Record client's stock order
+            order = Order.objects.create(
+                quantity=quantity,
+                amount=actual_cost,
+                orderPrice=stock_price,
+                cust=client,
+                stock=stock,
+                buy=trader,
+                sell=False
+            )
+            rel.orders.add(order)
+            rel.save()
+
+            # Invalidate Redis cache
             safe_cache_delete(f"freefinance:trader:client_detail:{request.user.id}:{pk}")
             safe_cache_delete(f"freefinance:trader:clients:{request.user.id}")
-            return Response({'response': f'Congrats u have Bought the {quantity} no stock of {stock} on behalf of {client}'}, status=status.HTTP_200_OK)        
-        
+            if client.user:
+                safe_cache_delete(f"freefinance:account:hires_list:{client.user.id}")
+
+            return Response({
+                'response': f'Successfully executed trade: Bought {quantity} shares of {stock.name} for ₹{actual_cost:,} on behalf of {client.user.username if client.user else "client"}. Escrow cash remaining: ₹{rel.available_cash:,}.',
+                'quantity': quantity,
+                'total_cost': actual_cost,
+                'available_cash': rel.available_cash
+            }, status=status.HTTP_200_OK)
+
 
 class TraderClientOrderAPIView(APIView):
-    permission_classes=[IsAuthenticated]
-    def get(self,request,pk=None):
+    permission_classes = [IsAuthenticated]
+    def get(self, request, pk=None):
         if pk:
-            client=Customer.objects.get(id=pk)
-            cust=Customer.objects.get(user=request.user)
-            trader=Trader.objects.get(cust=cust)
-            rel=RelationShip.objects.get(cust=client,trader=trader)
+            client = Customer.objects.get(id=pk)
+            cust = Customer.objects.get(user=request.user)
+            trader = Trader.objects.get(cust=cust)
+            rel = RelationShip.objects.get(cust=client, trader=trader)
             order = rel.orders.all()
-            serializer=OrderSerializer(order,many=True)
-            return Response({'response':serializer.data}, status=status.HTTP_200_OK)        
-
-
+            serializer = OrderSerializer(order, many=True)
+            return Response({'response': serializer.data}, status=status.HTTP_200_OK)
 
 
 class TraderClientSellAPIView(APIView):
-    permission_classes=[IsAuthenticated]
-    def post(self,request,pk=None):
+    permission_classes = [IsAuthenticated]
+    def post(self, request, pk=None):
         if pk:
-            client=Customer.objects.get(id=pk)
-            cust=Customer.objects.get(user=request.user)
-            trader=Trader.objects.get(cust=cust)
+            try:
+                client = Customer.objects.get(id=pk)
+                cust = Customer.objects.get(user=request.user)
+                trader = Trader.objects.get(cust=cust)
+            except (Customer.DoesNotExist, Trader.DoesNotExist):
+                return Response({'response': 'Trader or client profile not found.'}, status=status.HTTP_404_NOT_FOUND)
+
             if not trader.is_verified:
                 return Response({'response': 'Trader is not verified via Upstox Demat. Selling actions on behalf of clients are disabled until verified.', 'requires_demat_verification': True}, status=status.HTTP_403_FORBIDDEN)
-            order_id=request.data["order_id"]
-            quantity=int(request.data["quantity"])
+            
+            order_id = request.data.get("order_id")
+            quantity = int(request.data.get("quantity", 0))
+
             try:
-                order=Order.objects.get(id=order_id)
-                order.cust=client
-                order.buy=trader
+                order = Order.objects.get(id=order_id, cust=client)
             except Order.DoesNotExist:
-                order = None
-                return Response({"response":"Order Not Exist"},status=status.HTTP_200_OK)
-            quantity_have=int(order.quantity)
-            if quantity_have<=0:
-                return Response({'response':f"You can't sell as u have {quantity_have} no of stocks please buy first"}, status=status.HTTP_200_OK)
-            if quantity_have-quantity<0:
-                return Response({'response':f"You can't sell as u have {quantity_have} no of stocks please buy first and u are trying to sell {quantity} no of stocks please decrease the quantity u want to sell"}, status=status.HTTP_200_OK)
-            new_quantity=int(quantity_have-quantity)
-            if new_quantity==0:
-                money=order.stock.price*quantity
+                return Response({"response": "Active client order not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            quantity_have = int(order.quantity or 0)
+            if quantity_have <= 0 or quantity <= 0:
+                return Response({'response': "Invalid sell quantity requested."}, status=status.HTTP_400_BAD_REQUEST)
+
+            if quantity > quantity_have:
+                return Response({'response': f"Cannot sell {quantity} shares. Client only holds {quantity_have} shares."}, status=status.HTTP_400_BAD_REQUEST)
+
+            stock = order.stock
+            stock_price = stock.price if stock else (order.orderPrice or 100)
+            proceeds = int(stock_price * quantity)
+
+            # Credit proceeds back to Client's Escrow Available Cash
+            try:
+                rel = RelationShip.objects.get(cust=client, trader=trader)
+            except RelationShip.DoesNotExist:
+                return Response({'response': 'No active relationship found between trader and this client.'}, status=status.HTTP_404_NOT_FOUND)
+
+            rel.available_cash = (rel.available_cash or 0) + proceeds
+            rel.invested = rel.available_cash
+            rel.save()
+
+            new_quantity = quantity_have - quantity
+            if new_quantity == 0:
+                rel.orders.remove(order)
                 order.delete()
             else:
-                order.quantity=new_quantity
-                money=order.stock.price*quantity
+                order.quantity = new_quantity
+                order.amount = new_quantity * (order.orderPrice or stock_price)
                 order.save()
-            company=order.stock.name
-            rel=RelationShip.objects.get(cust=client,trader=trader)
-            previous_balance = rel.invested
-            previous_balance = int(previous_balance) if previous_balance else 0
-            client_prev_balance=client.balance
-            client_prev_balance=int(client_prev_balance) if client_prev_balance else 0
-            rel.invested=previous_balance-int(money)
-            rel.save()
-            client.balance=client_prev_balance+int(money)
-            client.save()        
-            # Invalidate Redis cache for this client & trader
+
+            company = stock.name if stock else "Stock"
+
+            # Invalidate Redis cache
             safe_cache_delete(f"freefinance:trader:client_detail:{request.user.id}:{pk}")
             safe_cache_delete(f"freefinance:trader:clients:{request.user.id}")
-            data=f"Congratulations u have sell {quantity} no of stock of {company} stocks on behalf of {client}!!!"
-            return Response({'response': data}, status=status.HTTP_200_OK)
-        return Response({"response":"Request Not allowed"}, status.HTTP_400_BAD_REQUEST)
+            if client.user:
+                safe_cache_delete(f"freefinance:account:hires_list:{client.user.id}")
+
+            return Response({
+                'response': f"Successfully sold {quantity} shares of {company} on behalf of {client.user.username if client.user else 'client'}. ₹{proceeds:,} credited back to escrow trading pool.",
+                'sold_quantity': quantity,
+                'proceeds': proceeds,
+                'available_cash': rel.available_cash
+            }, status=status.HTTP_200_OK)
+        return Response({"response": "Request Not allowed"}, status=status.HTTP_400_BAD_REQUEST)
 
 
 

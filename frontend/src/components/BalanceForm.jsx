@@ -126,7 +126,7 @@ const BalanceForm = () => {
 
   useEffect(() => {
     let isMounted = true;
-    (async () => {
+    const loadBal = async () => {
       try {
         const response = await api.get("/account/");
         if (isMounted && response.data && response.data.balance !== undefined) {
@@ -135,9 +135,15 @@ const BalanceForm = () => {
       } catch (error) {
         if (isMounted) console.error('Error fetching balance:', error);
       }
-    })();
+    };
+    loadBal();
+
+    const handleBalanceEvent = () => loadBal();
+    window.addEventListener('balance-updated', handleBalanceEvent);
+
     return () => {
       isMounted = false;
+      window.removeEventListener('balance-updated', handleBalanceEvent);
     };
   }, [api]);
 

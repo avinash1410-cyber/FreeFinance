@@ -413,7 +413,7 @@ const ClientProfile = () => {
   const profitLoss = parseFloat(data?.profit_loss) || (currentValuation - invested);
   const profitLossPct = parseFloat(data?.profit_loss_pct) || ((profitLoss / invested) * 100).toFixed(1);
   const winRate = data?.win_rate !== undefined ? data.win_rate : 85;
-  const cashBalance = parseFloat(data?.cash_balance !== undefined ? data.cash_balance : cust?.balance) || 0;
+  const cashBalance = parseFloat(data?.available_cash !== undefined ? data.available_cash : (data?.cash_balance !== undefined ? data.cash_balance : cust?.balance)) || 0;
   const orders = data?.orders || [];
 
   // Group active orders by stock to show current holdings

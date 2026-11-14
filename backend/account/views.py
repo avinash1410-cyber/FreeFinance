@@ -697,34 +697,13 @@ def hireTrader(request,pk=None):
     return Response({"response":"Please select a Trader whom u want to Hire"}, status.HTTP_400_BAD_REQUEST)
 
 
-@api_view(('GET',))
+@api_view(('GET', 'POST'))
 @permission_classes([IsAuthenticated])
-def removeTrader(request,pk=None):
+def removeTrader(request, pk=None):
     if pk:
-        try:
-            trader=Trader.objects.get(id=pk)
-            cust=Customer.objects.get(user=request.user)
-            new_trader=Trader.objects.get(cust=cust)
-            trader.clients.remove(cust)
-            trader.save()
-            rel = RelationShip.objects.get(cust=cust,trader=trader)
-            orders=rel.orders.all()
-            for order in orders:
-                order.trader=new_trader
-            rel.delete()
-
-            # Invalidate Redis cache
-            safe_cache_delete("freefinance:traders:marketplace")
-            safe_cache_delete(f"freefinance:trader:profile:{pk}")
-            safe_cache_delete(f"freefinance:account:hires_list:{request.user.id}")
-            safe_cache_delete_pattern("freefinance:trader:clients")
-            safe_cache_delete_pattern("freefinance:trader:client_detail")
-
-            data = f'Congratulation you have Release Mr {trader.cust.user.username}'
-            return Response({'response': data}, status=status.HTTP_200_OK)
-        except Trader.DoesNotExist:
-            return Response({"response":"Trader Not Found With Given Id"},status=status.HTTP_404_NOT_FOUND)
-    return Response({"response":"Please select a Trader whom u want to Hire"}, status.HTTP_400_BAD_REQUEST)
+        from relationship.views import settle_relationship
+        return settle_relationship(request, trader_id=pk)
+    return Response({"response": "Please select a Trader whom you want to Release"}, status=status.HTTP_400_BAD_REQUEST)
 
 
 
@@ -778,9 +757,36 @@ def HiresList(request):
 
         cust = Customer.objects.get(user=request.user)
         data = Trader.objects.filter(clients=cust)
-        serializer = TraderSerializer(data, many=True)
-        safe_cache_set(cache_key, serializer.data, timeout=60)
-        res = Response(serializer.data, status=status.HTTP_200_OK)
+        from relationship.models import RelationShip
+
+        hired_list = []
+        for trader in data:
+            item = TraderSerializer(trader).data
+            rel = RelationShip.objects.filter(cust=cust, trader=trader).first()
+            if rel:
+                allocated = rel.allocated_capital or rel.invested or 0
+                cash = rel.available_cash if rel.available_cash is not None else (rel.invested or 0)
+                orders = rel.orders.all()
+                holdings = sum((o.stock.price if o.stock else (o.orderPrice or 100)) * (o.quantity or 1) for o in orders)
+                valuation = holdings + cash
+                pnl = valuation - allocated
+                pnl_pct = round((pnl / allocated) * 100, 2) if allocated else 0.0
+
+                item['relationship'] = {
+                    'allocated_capital': allocated,
+                    'available_cash': cash,
+                    'holdings_valuation': holdings,
+                    'current_valuation': valuation,
+                    'profit_loss': pnl,
+                    'profit_loss_pct': pnl_pct,
+                    'performance_fee_pct': rel.performance_fee_pct or trader.performance_fee_pct or 15,
+                    'orders_count': orders.count(),
+                    'is_settled': rel.is_settled
+                }
+            hired_list.append(item)
+
+        safe_cache_set(cache_key, hired_list, timeout=60)
+        res = Response(hired_list, status=status.HTTP_200_OK)
         res["X-Cache"] = "MISS"
         return res
 

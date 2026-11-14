@@ -12,6 +12,8 @@ class Trader(models.Model):
     Trader=models.BooleanField(default=False)
     is_verified = models.BooleanField(default=False, help_text="Verified via Upstox Demat Account")
     upstox_ucc = models.CharField(max_length=100, null=True, blank=True, help_text="Linked Upstox UCC Code")
+    performance_fee_pct = models.IntegerField(default=15, help_text="Performance fee percentage (e.g. 15%)")
+    total_earnings = models.IntegerField(default=0, help_text="Total accumulated performance fees earned")
     image=CloudinaryField('image',null=True,blank=True)
     clients=models.ManyToManyField(Customer,related_name='clients')
     

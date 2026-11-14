@@ -142,6 +142,52 @@ const ReleaseBtn = styled.button`
   }
 `;
 
+const EscrowGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 14px 0;
+`;
+
+const EscrowItem = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+`;
+
+const EscrowLabel = styled.span`
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #94a3b8;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+`;
+
+const EscrowVal = styled.span`
+  font-size: 14px;
+  font-weight: 800;
+  color: ${props => props.color || '#f8fafc'};
+`;
+
+const FeeTag = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: #38bdf8;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 6px;
+  align-self: flex-start;
+`;
+
 const OrdersTable = styled.div`
   background: #1e293b;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -231,15 +277,20 @@ const Portfolio = () => {
   }, [user, fetchData]);
 
   const handleRemoveTrader = async (traderId) => {
+    if (!window.confirm("Are you sure you want to release and settle with this trader? Any active open positions will be closed at current market price, performance fees will be settled automatically, and remaining principal + net profits will return directly to your wallet.")) {
+      return;
+    }
     try {
       const response = await api.get(`/account/remove_trader/${traderId}/`);
       if (response.data && response.data.response) {
-        showToast(response.data.response, 'info');
+        showToast(response.data.response, 'success');
       }
       fetchData();
+      // Reload balance form
+      window.dispatchEvent(new Event('balance-updated'));
     } catch (error) {
       console.error('Error removing trader:', error);
-      showToast('Could not remove trader.', 'error');
+      showToast('Could not complete settlement and trader release.', 'error');
     }
   };
 
@@ -265,7 +316,7 @@ const Portfolio = () => {
         {/* Hired Traders Section */}
         <SectionTitle>
           <PeopleAltOutlinedIcon style={{ color: '#0284c7' }} />
-          Hired Portfolio Traders ({traders.length})
+          Hired Portfolio Traders & Segregated Escrow ({traders.length})
         </SectionTitle>
 
         {traders.length > 0 ? (
@@ -273,6 +324,14 @@ const Portfolio = () => {
             {traders.map((trader) => {
               const username = trader.cust?.user?.username || 'Trader';
               const initials = username.slice(0, 2).toUpperCase();
+              const rel = trader.relationship || {};
+              const allocated = Number(rel.allocated_capital || 0);
+              const cash = Number(rel.available_cash || 0);
+              const valuation = Number(rel.current_valuation || allocated);
+              const pnl = Number(rel.profit_loss || 0);
+              const pnlPct = Number(rel.profit_loss_pct || 0);
+              const feePct = Number(rel.performance_fee_pct || 15);
+              const isProfit = pnl >= 0;
 
               return (
                 <TraderCard key={trader.id}>
@@ -285,15 +344,40 @@ const Portfolio = () => {
                           <VerifiedIcon style={{ color: '#38bdf8', fontSize: 16 }} />
                         </TraderName>
                         <span style={{ fontSize: 13, color: '#64748b' }}>
-                          Active Delegated Manager
+                          Trade-Only Delegated Manager
                         </span>
                       </TraderInfo>
                     </TraderHeader>
+
+                    <EscrowGrid>
+                      <EscrowItem>
+                        <EscrowLabel>Locked Principal</EscrowLabel>
+                        <EscrowVal>₹{allocated.toLocaleString()}</EscrowVal>
+                      </EscrowItem>
+                      <EscrowItem>
+                        <EscrowLabel>Escrow Cash Pool</EscrowLabel>
+                        <EscrowVal color="#38bdf8">₹{cash.toLocaleString()}</EscrowVal>
+                      </EscrowItem>
+                      <EscrowItem>
+                        <EscrowLabel>Live Portfolio Value</EscrowLabel>
+                        <EscrowVal>₹{valuation.toLocaleString()}</EscrowVal>
+                      </EscrowItem>
+                      <EscrowItem>
+                        <EscrowLabel>Net PnL</EscrowLabel>
+                        <EscrowVal color={isProfit ? '#10b981' : '#ef4444'}>
+                          {isProfit ? '+' : ''}₹{pnl.toLocaleString()} ({isProfit ? '+' : ''}{pnlPct}%)
+                        </EscrowVal>
+                      </EscrowItem>
+                    </EscrowGrid>
+
+                    <FeeTag>
+                      🔒 Non-Custodial • {feePct}% Performance Fee Split
+                    </FeeTag>
                   </div>
 
                   <ReleaseBtn onClick={() => handleRemoveTrader(trader.id)}>
                     <PersonRemoveOutlinedIcon style={{ fontSize: 16 }} />
-                    Release Trader
+                    Release & Settle Funds
                   </ReleaseBtn>
                 </TraderCard>
               );

@@ -345,11 +345,15 @@ function TraderProfile() {
                 <Card>
                   <CardTitle>
                     <MonetizationOnOutlinedIcon style={{ color: '#10b981' }} />
-                    Allocate Capital
+                    Allocate Escrow Capital
                   </CardTitle>
                   <p style={{ color: '#94a3b8', fontSize: 13, marginBottom: 16 }}>
-                    Allocate funds from your wallet to be managed under this trader's strategy.
+                    Lock funds into a segregated escrow pool for this trader. Trader is granted trade-only execution rights with zero withdrawal permissions.
                   </p>
+
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.25)', color: '#38bdf8', padding: '4px 10px', borderRadius: 6, fontSize: 12, fontWeight: 700, marginBottom: 14 }}>
+                    Fee Model: {trader.performance_fee_pct || 15}% Performance Fee on Net Profits Only (0 fee on loss)
+                  </div>
 
                   <InvestForm onSubmit={handleInvestFunds}>
                     <AmountInput
@@ -359,7 +363,7 @@ function TraderProfile() {
                       onChange={(e) => setInvestAmount(e.target.value)}
                     />
                     <InvestSubmitBtn type="submit" disabled={allocating}>
-                      {allocating ? 'Processing...' : 'Invest Funds'}
+                      {allocating ? 'Processing...' : 'Lock Capital in Escrow'}
                     </InvestSubmitBtn>
                   </InvestForm>
                 </Card>
@@ -367,10 +371,10 @@ function TraderProfile() {
                 <Card>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#38bdf8', fontWeight: 600, fontSize: 14 }}>
                     <SecurityIcon />
-                    Regulated Custody
+                    Non-Custodial Account Protection
                   </div>
                   <p style={{ color: '#64748b', fontSize: 13, marginTop: 8, margin: '8px 0 0 0' }}>
-                    Your underlying assets remain securely in your account. You can release or withdraw at any time.
+                    Capital never enters the trader's personal wallet. You can trigger an instant 1-click Release & Settle at any moment to return funds and profits directly to your wallet.
                   </p>
                 </Card>
               </div>

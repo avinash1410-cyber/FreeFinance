@@ -2,6 +2,7 @@
 
 from django.db import migrations, models
 import django.db.models.deletion
+from pgvector.django import VectorExtension
 import pgvector.django.indexes
 import pgvector.django.vector
 
@@ -13,6 +14,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        VectorExtension(),
         migrations.CreateModel(
             name='StockAnnualReportChunk',
             fields=[
