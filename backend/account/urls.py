@@ -29,6 +29,7 @@ urlpatterns = [
     path('addBalance/',addBalance),
     path('withdrawBalance/',withdrawBalance),
     path('rag_chat/', rag_agent_chat),
+    path('dossier/', user_dossier_view),
     # path('status',Status),
     # path('status/<int:pk>',status),
 ]

@@ -276,7 +276,7 @@ class ProfileDossierBuilder:
         if trader_doc:
             roles.append("TRADER")
 
-        return {
+        data = {
             "authenticated": True,
             "user_id": user.id,
             "username": user.username,
@@ -284,6 +284,21 @@ class ProfileDossierBuilder:
             "investor": investor_doc,
             "trader": trader_doc
         }
+
+        # Persist automatically to PostgreSQL JSONB document store
+        try:
+            from account.models import UserProfileDossier
+            UserProfileDossier.objects.update_or_create(
+                user=user,
+                defaults={
+                    "user_type": ", ".join(roles) if roles else "INVESTOR",
+                    "dossier_data": data
+                }
+            )
+        except Exception:
+            pass
+
+        return data
 
 
 class ProfileDossierEngine:

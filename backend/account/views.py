@@ -1025,3 +1025,28 @@ def rag_agent_chat(request):
     from rag.service import RAGService
     result = RAGService.answer_query(query=query, user=user)
     return Response(result, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def user_dossier_view(request):
+    """
+    Direct NoSQL JSON Document Endpoint:
+    GET /account/dossier/
+    Returns the persistent PostgreSQL JSONB document for the authenticated user.
+    """
+    from rag.profile_dossier import ProfileDossierBuilder
+    from account.models import UserProfileDossier
+
+    dossier_data = ProfileDossierBuilder.build_unified_dossier(request.user)
+    dossier_obj = UserProfileDossier.objects.filter(user=request.user).first()
+
+    return Response({
+        "success": True,
+        "user_id": request.user.id,
+        "username": request.user.username,
+        "storage_engine": "PostgreSQL 15 JSONB (Binary NoSQL)",
+        "last_synced_at": dossier_obj.updated_at if dossier_obj else None,
+        "dossier": dossier_data
+    }, status=status.HTTP_200_OK)
+
