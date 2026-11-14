@@ -482,6 +482,9 @@ const SOURCE_ROUTE_MAP = {
   'Real-time Stock Database': '/stocks',
   'Technical Charting Engine': '/stocks',
   'Personal Portfolio State': '/portfolio',
+  'Personal Profile Dossier': '/portfolio',
+  'Investor Watchlists': '/watchlist',
+  'Trader Desk Analytics': '/trader_portfolio',
   'Live Order Ledger': '/portfolio',
   'Platform Overview & Copy Trading': '/',
   'FreeFinance Core Knowledge Engine': '/',
@@ -870,7 +873,19 @@ const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) =>
                 </Chip>
                 <Chip onClick={() => handleSend("What is my current portfolio valuation?")}>
                   <AccountBalanceWalletIcon style={{ fontSize: 13, color: '#a78bfa' }} />
-                  My Portfolio
+                  💼 My Portfolio
+                </Chip>
+                <Chip onClick={() => handleSend("What stocks are in my watchlist?")}>
+                  <SearchIcon style={{ fontSize: 13, color: '#38bdf8' }} />
+                  📋 My Watchlist
+                </Chip>
+                <Chip onClick={() => handleSend("Who is my best performing hired trader?")}>
+                  <VerifiedIcon style={{ fontSize: 13, color: '#10b981' }} />
+                  🤝 Best Trader
+                </Chip>
+                <Chip onClick={() => handleSend("Who is my best client by profit?")}>
+                  <TrendingUpIcon style={{ fontSize: 13, color: '#f59e0b' }} />
+                  🏆 Best Client
                 </Chip>
               </>
             )}

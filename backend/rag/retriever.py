@@ -110,26 +110,38 @@ class RAGRetriever:
             context_chunks.append("[Verified Traders Registry]\n" + "\n".join(trader_lines))
             retrieved_sources.append("Verified Traders Index")
 
-        # 4. Retrieve authenticated User context
+        # 4. Retrieve authenticated User & Trader Dossier Context
         if user and user.is_authenticated:
-            cust = Customer.objects.filter(user=user).first()
-            if cust:
-                user_info = [f"• User Account: {user.username} (Email: {user.email or 'N/A'})"]
-                user_info.append(f"• Available Wallet Balance: ₹{cust.balance or 0:,}")
+            from .profile_dossier import ProfileDossierBuilder
+            dossier = ProfileDossierBuilder.build_unified_dossier(user)
+            user_info = [f"• User Account: @{user.username} (Roles: {', '.join(dossier.get('roles', []))})"]
 
-                orders = Order.objects.filter(cust=cust)
-                if orders.exists():
-                    order_items = [f"  - {o.stock.name if o.stock else 'Stock'}: {o.quantity} shares @ ₹{o.orderPrice or 0}" for o in orders[:5]]
-                    user_info.append("• Active Stock Positions:\n" + "\n".join(order_items))
-                else:
-                    user_info.append("• Active Stock Positions: No active stock holdings yet.")
+            inv = dossier.get("investor", {})
+            if inv:
+                summary = inv.get("portfolio_summary", {})
+                user_info.append(f"• Liquid Wallet Balance: ₹{summary.get('liquid_cash', 0):,}")
+                user_info.append(f"• Total Portfolio Net Worth: ₹{summary.get('total_net_worth', 0):,}")
+                user_info.append(f"• Total Escrow Deployable Cash: ₹{summary.get('escrow_idle_cash', 0):,}")
 
-                rels = RelationShip.objects.filter(cust=cust)
-                if rels.exists():
-                    trader_names = [r.trader.cust.user.username for r in rels if r.trader and r.trader.cust and r.trader.cust.user]
-                    user_info.append(f"• Delegated Traders Hired: {', '.join(trader_names)}")
+                # Watchlists
+                wls = inv.get("watchlists", [])
+                if wls:
+                    wl_summaries = [f"{w['name']} ({', '.join(s['symbol'] for s in w['stocks'][:3])})" for w in wls]
+                    user_info.append(f"• Active Watchlists: {'; '.join(wl_summaries)}")
 
-                context_chunks.append("[User Private Portfolio Context]\n" + "\n".join(user_info))
-                retrieved_sources.append("Personal Portfolio State")
+                # Hired Traders
+                trs = inv.get("hired_traders", [])
+                if trs:
+                    tr_names = [f"@{t['trader_username']} (Allocated: ₹{t['allocated_principal']:,}, PnL: ₹{t['profit_loss']:,})" for t in trs]
+                    user_info.append(f"• Hired Traders: {'; '.join(tr_names)}")
+
+            trader_doc = dossier.get("trader", {})
+            if trader_doc:
+                kpis = trader_doc.get("desk_kpis", {})
+                user_info.append(f"• Trader Desk AUM: ₹{kpis.get('total_aum', 0):,} across {kpis.get('active_clients_count', 0)} clients")
+                user_info.append(f"• Total Performance Fees Earned: ₹{kpis.get('total_fees_earned', 0):,}")
+
+            context_chunks.append("[User & Trader Dossier Context]\n" + "\n".join(user_info))
+            retrieved_sources.append("Personal Profile Dossier")
 
         return "\n\n".join(context_chunks), list(dict.fromkeys(retrieved_sources))

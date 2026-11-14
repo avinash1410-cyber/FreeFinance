@@ -32,6 +32,15 @@ HYBRID_PATTERNS = re.compile(
     re.I
 )
 
+PROFILE_DOSSIER_PATTERNS = re.compile(
+    r"\b(?:my (?:[\w-]+\s+)?(?:portfolio|holdings|stocks|balance|wallet|cash|watchlist|watchlists|favorites|favourites|profit|pnl|loss|returns|trades|orders|aum|fees?|desk|escrow)|"
+    r"portfolio valuation|portfolio value|net worth|what is my net worth|what are my stocks|"
+    r"traders? i hired|hired traders?|who made me the most|best trader|my clients?|best client|"
+    r"top client|most profitable client|client with most|idle cash|how much aum|managed capital|"
+    r"total earnings|my fees?|desk performance)\b",
+    re.I
+)
+
 OUT_OF_SCOPE_PATTERNS = re.compile(
     r"\b(?:weather|temperature|forecast|climate|crypto|cryptocurrency|bitcoin|btc|ethereum|eth|"
     r"sports|cricket|ipl|football|soccer|recipe|movie|movies|celebrity|horoscope|joke)\b",
@@ -45,6 +54,7 @@ class QueryDecisionRouter:
         """
         Returns one of:
         - 'OUT_OF_SCOPE': Queries clearly outside financial domain (weather, crypto, trivia)
+        - 'PROFILE_DOSSIER': Personal portfolio, watchlists, hired traders, or trader desk intelligence
         - 'QUANTITATIVE_SQL': Needs structured DB metrics & deterministic calculations
         - 'QUALITATIVE_VECTOR': Needs vector embedding search over PDF Annual Reports
         - 'HYBRID': Benefits from both structured metrics and qualitative narrative
@@ -53,6 +63,9 @@ class QueryDecisionRouter:
         q = query.strip()
         if OUT_OF_SCOPE_PATTERNS.search(q):
             return "OUT_OF_SCOPE"
+
+        if PROFILE_DOSSIER_PATTERNS.search(q):
+            return "PROFILE_DOSSIER"
 
         is_hybrid_explicit = bool(HYBRID_PATTERNS.search(q))
         is_quant = bool(QUANTITATIVE_PATTERNS.search(q))

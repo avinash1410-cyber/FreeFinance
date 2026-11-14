@@ -39,6 +39,14 @@ class RAGService:
                 "suggested_questions": SUGGESTED_PROMPTS
             }
 
+        # Path 0.5: Personalized Investor Profile & Trader Desk Dossier
+        if route == "PROFILE_DOSSIER":
+            from .profile_dossier import ProfileDossierEngine
+            dossier_res = ProfileDossierEngine.resolve_profile_query(query, user)
+            if dossier_res and dossier_res.get("success"):
+                dossier_res["suggested_questions"] = SUGGESTED_PROMPTS
+                return dossier_res
+
         # Path A: Calculative / Structured SQL & Formula Queries
         if route == "QUANTITATIVE_SQL":
             # 1. Check for Approved Formula Catalog (P/E, NPM %, Debt Multiple, Margin Spread)
