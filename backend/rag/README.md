@@ -5,15 +5,16 @@
 ---
 
 ## 📑 Table of Contents
-1. [Core Philosophy & Architecture](#1-core-philosophy--architecture)
+
+1. [Core Philosophy &amp; Architecture](#1-core-philosophy--architecture)
 2. [End-to-End Query Routing Flow](#2-end-to-end-query-routing-flow)
-3. [Data Ingestion & Cleaning Pipeline](#3-data-ingestion--cleaning-pipeline)
-4. [Database Storage & Schema Design](#4-database-storage--schema-design)
+3. [Data Ingestion &amp; Cleaning Pipeline](#3-data-ingestion--cleaning-pipeline)
+4. [Database Storage &amp; Schema Design](#4-database-storage--schema-design)
 5. [The Formula Calculation Catalog](#5-the-formula-calculation-catalog)
-6. [SQL Safety Guard & Dynamic Text-to-SQL](#6-sql-safety-guard--dynamic-text-to-sql)
+6. [SQL Safety Guard &amp; Dynamic Text-to-SQL](#6-sql-safety-guard--dynamic-text-to-sql)
 7. [Dense Semantic Vector Search (pgvector)](#7-dense-semantic-vector-search-pgvector)
-8. [Automated Evaluation & Benchmark Suite](#8-automated-evaluation--benchmark-suite)
-9. [API Specification & Examples](#9-api-specification--examples)
+8. [Automated Evaluation &amp; Benchmark Suite](#8-automated-evaluation--benchmark-suite)
+9. [API Specification &amp; Examples](#9-api-specification--examples)
 10. [Frontend Copilot Widget UI](#10-frontend-copilot-widget-ui)
 
 ---
@@ -53,7 +54,7 @@ Incoming natural language queries are classified by the `QueryDecisionRouter` in
 ```mermaid
 flowchart TD
     UserQuery["User Natural Query"] --> Router["QueryDecisionRouter.classify()"]
-    
+  
     Router -->|"OUT_OF_SCOPE"| Refuse["Domain Guard Refusal:\nPolite boundary notification"]
     Router -->|"QUANTITATIVE_SQL"| QuantCheck{"Formula or Custom?"}
     Router -->|"QUALITATIVE_VECTOR"| VectorSearch["pgvector HNSW Cosine Search\n(all-MiniLM-L6-v2)"]
@@ -87,12 +88,15 @@ flowchart TD
 The ingestion pipeline (`backend/rag/ingest_pipeline.py`) standardizes and normalizes incoming filings:
 
 ### A. Number Normalization & Cleaning
+
 1. **Currency Normalization**: All corporate financial values are standardized to **₹ Crores** with 2 decimal precision.
 2. **Date Normalization**: Periods are mapped to strict regulatory filing dates (`Jun 2024` $\rightarrow$ `2024-06-30`, `Sep 2024` $\rightarrow$ `2024-09-30`, `Dec 2024` $\rightarrow$ `2024-12-31`, `Mar 2025` $\rightarrow$ `2025-03-31`).
 3. **Ticker Alias Mapping**: All 12 platform equities are mapped to standard symbols (`RELIANCE`, `TCS`, `HDFCBANK`, `INFY`, `ICICIBANK`, `SBIN`, `BHARTIARTL`, `LT`, `ITC`, `ADANIENT`, `TATAMOTORS`, `ETERNAL`).
 
 ### B. The 470-Character Semantic Embedding Budget (`_EMBED_CHAR_BUDGET`)
+
 `sentence-transformers/all-MiniLM-L6-v2` has an effective semantic window of **~128 tokens (~470 characters)**. Appending large tables directly into the vector degrades semantic retrieval.
+
 - **For Embedding Vector**: We format a dense semantic anchor (Company Name + Core Theme + Section Title + Top Keywords) under 470 characters.
 - **For Chunk Storage**: The full qualitative excerpt and regulatory text is preserved in PostgreSQL `text` for generation and citation.
 
@@ -103,6 +107,7 @@ The ingestion pipeline (`backend/rag/ingest_pipeline.py`) standardizes and norma
 Both structured financials and vector embeddings reside in the **same PostgreSQL database (`freefinance-db`)**, eliminating extra infrastructure.
 
 ### Table 1: `stock_stockfinancialstatement` (Structured P&L & Balance Sheet)
+
 ```sql
 CREATE TABLE stock_stockfinancialstatement (
     id BIGSERIAL PRIMARY KEY,
@@ -130,6 +135,7 @@ CREATE TABLE stock_stockfinancialstatement (
 ```
 
 ### Table 2: `stock_stockannualreportchunk` (Dense Vector Store)
+
 ```sql
 CREATE TABLE stock_stockannualreportchunk (
     id BIGSERIAL PRIMARY KEY,
@@ -160,19 +166,35 @@ WITH (m = 16, ef_construction = 64);
 Located at `backend/rag/formula_catalog.py`, the catalog handles mathematical formulas with zero-division safeguards:
 
 ### 1. Price-to-Earnings Ratio (P/E)
-$$\text{P/E Ratio} = \frac{\text{Current Market Price (CMP)}}{\sum_{i=1}^{4} \text{Quarterly EPS}}$$
+
+$$
+\text{P/E Ratio} = \frac{\text{Current Market Price (CMP)}}{\sum_{i=1}^{4} \text{Quarterly EPS}}
+$$
+
 - **Example Calculation**: ICICI Bank CMP ₹1,579 / TTM EPS ₹68.50 = **`23.05x`**
 
 ### 2. Net Profit Margin (NPM %)
-$$\text{NPM \%} = \left(\frac{\text{Net Profit}}{\text{Revenue}}\right) \times 100$$
+
+$$
+\text{NPM \%} = \left(\frac{\text{Net Profit}}{\text{Revenue}}\right) \times 100
+$$
+
 - **Example Calculation**: Infosys $(₹6,920 \text{ Cr} / ₹42,650 \text{ Cr}) \times 100 = \mathbf{16.23\%}$
 
 ### 3. Debt-to-Annual Profit Multiple (Payback Years)
-$$\text{Debt Multiple} = \frac{\text{Total Borrowings}}{\text{TTM Net Profit}}$$
+
+$$
+\text{Debt Multiple} = \frac{\text{Total Borrowings}}{\text{TTM Net Profit}}
+$$
+
 - **Example Calculation**: Reliance $₹326,000 \text{ Cr} / ₹77,858 \text{ Cr} = \mathbf{4.19 \text{ years}}$
 
 ### 4. Operating Margin Spread (Peer Delta)
-$$\Delta \text{ Margin} = \text{OPM}_{\text{Company A}} - \text{OPM}_{\text{Company B}}$$
+
+$$
+\Delta \text{ Margin} = \text{OPM}_{\text{Company A}} - \text{OPM}_{\text{Company B}}
+$$
+
 - **Example Calculation**: TCS (26.10%) vs Infosys (24.69%) = **`+1.41% in favor of TCS`**
 
 ---
@@ -182,12 +204,14 @@ $$\Delta \text{ Margin} = \text{OPM}_{\text{Company A}} - \text{OPM}_{\text{Comp
 Located at `backend/rag/sql_guard.py` and `backend/rag/sql_generator.py`. For custom queries like *"Rank zero-debt companies by ROCE"*, the system writes safe SQL:
 
 ### Strict Safety Guard Rules
+
 1. **SELECT-Only Enforcement**: Query must start with `SELECT`. Any occurrence of `DROP`, `UPDATE`, `INSERT`, `DELETE`, `ALTER`, `TRUNCATE`, or `EXEC` is rejected immediately.
 2. **No Multi-Statements**: Semicolons `;` are stripped or rejected.
 3. **Division-by-Zero Protection**: Any division operator `/` must be wrapped in `NULLIF(denominator, 0)`.
 4. **Statement Timeout**: Maximum execution time is capped at **3.0 seconds**.
 
 ### Generated SQL Example
+
 ```sql
 SELECT s.name AS company, f.sales, f.net_profit, f.roce_percent, f.borrowings 
 FROM stock_stockfinancialstatement f 
@@ -195,19 +219,22 @@ JOIN stock_stock s ON s.id = f.stock_id
 WHERE f.period = 'Mar 2025' AND f.period_type = 'QUARTERLY' AND f.borrowings = 0 
 ORDER BY f.roce_percent DESC;
 ```
+
 **Output Table**:
-| Company | Sales | Net Profit | ROCE % | Debt |
-| :--- | :--- | :--- | :--- | :--- |
-| **Tata Consultancy (TCS)** | ₹67,200 Cr | ₹12,850 Cr | 61.50% | ₹0 |
-| **ITC (ITC)** | ₹20,400 Cr | ₹5,450 Cr | 40.70% | ₹0 |
-| **Infosys (INFY)** | ₹42,650 Cr | ₹6,920 Cr | 40.20% | ₹0 |
-| **Eternal (ETERNAL)** | ₹6,100 Cr | ₹380 Cr | 10.45% | ₹0 |
+
+| Company                          | Sales       | Net Profit  | ROCE % | Debt |
+| :------------------------------- | :---------- | :---------- | :----- | :--- |
+| **Tata Consultancy (TCS)** | ₹67,200 Cr | ₹12,850 Cr | 61.50% | ₹0  |
+| **ITC (ITC)**              | ₹20,400 Cr | ₹5,450 Cr  | 40.70% | ₹0  |
+| **Infosys (INFY)**         | ₹42,650 Cr | ₹6,920 Cr  | 40.20% | ₹0  |
+| **Eternal (ETERNAL)**      | ₹6,100 Cr  | ₹380 Cr    | 10.45% | ₹0  |
 
 ---
 
 ## 7. Dense Semantic Vector Search (pgvector)
 
 Located at `backend/rag/vector_search.py`:
+
 - **Model**: `sentence-transformers/all-MiniLM-L6-v2` via `fastembed` (ONNX Runtime CPU).
 - **Dimensions**: 384 floats.
 - **Search Query**:
@@ -226,6 +253,7 @@ Located at `backend/rag/vector_search.py`:
 Located at `backend/rag/evals/run_eval.py` and `backend/rag/evals/questions.json`:
 
 ### Benchmark Scorecard (All 33 Tests Passed)
+
 ```text
 ======================================================================
 📊 RETRIEVAL EVALUATION SCORECARD SUMMARY
@@ -241,6 +269,7 @@ Vector MRR Score        : 1.0
 ```
 
 ### Running the Benchmark Suite
+
 ```bash
 # In backend container:
 python rag/evals/run_eval.py
@@ -257,11 +286,14 @@ python rag/evals/run_eval.py --out rag/evals/results/baseline-current.json
 ## 9. API Specification & Examples
 
 ### Endpoint: `POST /rag/chat/`
+
 **Headers**:
+
 - `Content-Type: application/json`
 - `Authorization: Bearer <jwt_token>` (Optional, needed for private portfolio queries)
 
 **Request Body**:
+
 ```json
 {
   "query": "Show quarterly sales and OPM of ICICI Bank"
@@ -269,6 +301,7 @@ python rag/evals/run_eval.py --out rag/evals/results/baseline-current.json
 ```
 
 **Response Payload**:
+
 ```json
 {
   "response": "### 📊 Screener Structured Financials: **ICICI Bank (ICICIBANK)**\n\n| Period | Sales (₹ Cr) | Expenses | Oper. Profit | OPM % | Net Profit | EPS |\n| --- | --- | --- | --- | --- | --- | --- |\n| **Jun 2024** | ₹45,690 | ₹26,200 | ₹19,490 | 42.66% | ₹11,059 | ₹15.75 |\n| **Sep 2024** | ₹47,120 | ₹27,000 | ₹20,120 | 42.70% | ₹11,746 | ₹16.72 |\n| **Dec 2024** | ₹49,050 | ₹27,900 | ₹21,150 | 43.12% | ₹12,350 | ₹17.58 |\n| **Mar 2025** | ₹51,200 | ₹28,800 | ₹22,400 | 43.75% | ₹12,980 | ₹18.45 |\n\n**Calculated Metrics & Financial Ratios**:\n- **Period Horizon**: Jun 2024 to Mar 2025 (4 Quarters)\n- **Cumulative Revenue**: `₹193,060 Cr`\n- **Cumulative Net Profit**: `₹48,135 Cr`\n- **Average Operating Margin (OPM)**: `43.06%`\n- **Topline Growth**: `+12.06%`\n- **Bottomline Growth**: `+17.37%`\n- **Total Borrowings (Debt)**: `₹418,000 Cr`\n- **Return on Capital Employed (ROCE)**: `18.40%`",
@@ -294,6 +327,7 @@ python rag/evals/run_eval.py --out rag/evals/results/baseline-current.json
 ## 10. Frontend Copilot Widget UI
 
 Located at `frontend/src/components/RAGAgentWidget.jsx`:
+
 - **Interactive Markdown Table Parser**: Converts markdown tables into responsive, horizontally scrollable HTML `<table>` elements with highlight column headers.
 - **Clickable Platform Source Tags**: Clicking sources (`Live Market Feed`, `Screener Financial Database`, `Top Traders`) navigates directly to the respective platform routes (`/stocks`, `/traders`, `/portfolio`).
 - **Quick Chip Prompts**: Pre-configured chips for 1-click execution:
