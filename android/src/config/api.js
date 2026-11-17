@@ -2,9 +2,9 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-// Android Emulator maps host localhost to 10.0.2.2
-// Physical Android devices use local IP or port reverse (adb reverse tcp:8000 tcp:8000)
-export const DEFAULT_BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
+// Default host set to current Wi-Fi LAN IP (192.168.1.10:8000) for instant mobile access
+// Can also be configured dynamically from the app's Profile screen
+export const DEFAULT_BASE_URL = 'http://192.168.1.10:8000';
 
 let currentBaseUrl = DEFAULT_BASE_URL;
 

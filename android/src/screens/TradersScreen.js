@@ -19,7 +19,7 @@ const TradersScreen = ({ navigation }) => {
 
   const fetchTraders = useCallback(async () => {
     try {
-      const res = await api.get('/trader/traders/');
+      const res = await api.get('/trader/');
       if (Array.isArray(res.data)) {
         setTraders(res.data);
       }
