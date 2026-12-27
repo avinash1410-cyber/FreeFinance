@@ -5,7 +5,7 @@ from rest_framework.test import APIClient
 from account.models import Customer
 from trader.models import Trader
 from .models import UserBrokerAccount
-from .views import OAUTH_STATE_SIGNER
+from .views import encode_oauth_state, OAUTH_STATE_SIGNER
 
 
 class BrokerAuthHardeningTestCase(TestCase):
@@ -69,8 +69,10 @@ class BrokerAuthHardeningTestCase(TestCase):
             self.assertEqual(bad_cb.status_code, 302)
             self.assertIn("broker_error=invalid_state", bad_cb["Location"])
 
-            # Callback with valid signed state links to Bob (NOT Alice) and redirects to FRONTEND_URL
-            valid_state = OAUTH_STATE_SIGNER.sign(str(self.bob.id))
+            # Callback with valid URL-safe signed state links to Bob (NOT Alice) and redirects to FRONTEND_URL
+            valid_state = encode_oauth_state(self.bob.id)
+            self.assertNotIn(":", valid_state)
+            self.assertNotIn("=", valid_state)
             mock_token = {
                 "access_token": "live_bob_token",
                 "user_id": "BOB_UCC",
@@ -83,3 +85,11 @@ class BrokerAuthHardeningTestCase(TestCase):
             self.assertTrue(ok_cb["Location"].startswith("https://free-finance-delta.vercel.app/?"))
             self.assertIn("ucc=BOB_UCC", ok_cb["Location"])
             self.assertEqual(UserBrokerAccount.objects.get(user=self.bob).broker_user_id, "BOB_UCC")
+
+            # Also verify URL-encoded legacy colon-delimited state still decodes cleanly
+            from urllib.parse import quote
+            legacy_encoded = quote(OAUTH_STATE_SIGNER.sign(str(self.bob.id)), safe="")
+            with patch("broker.views.UpstoxBrokerService.exchange_code_for_token", return_value=mock_token):
+                ok_legacy = self.client.get(f"/api/broker/callback/upstox/?code=goodcode&state={legacy_encoded}")
+            self.assertEqual(ok_legacy.status_code, 302)
+            self.assertIn("ucc=BOB_UCC", ok_legacy["Location"])

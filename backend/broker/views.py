@@ -1,7 +1,8 @@
+import base64
 import os
 import re
 import uuid
-from urllib.parse import urlencode
+from urllib.parse import urlencode, unquote
 from django.core import signing
 from django.shortcuts import redirect
 from rest_framework.views import APIView
@@ -15,7 +16,24 @@ from .services.upstox_service import UpstoxBrokerService
 
 
 OAUTH_STATE_SIGNER = signing.TimestampSigner(salt="freefinance-upstox-oauth-state")
-OAUTH_STATE_MAX_AGE_SECONDS = 600  # 10 minutes
+OAUTH_STATE_MAX_AGE_SECONDS = 900  # 15 minutes
+
+
+def encode_oauth_state(user_id: int) -> str:
+    """Return a URL-safe [A-Za-z0-9_-] signed OAuth state token (no colons or padding)."""
+    signed = OAUTH_STATE_SIGNER.sign(str(user_id)).encode("utf-8")
+    return base64.urlsafe_b64encode(signed).decode("ascii").rstrip("=")
+
+
+def decode_oauth_state(raw_state: str) -> int:
+    """Decode & verify an OAuth state token, handling URL-encoded or legacy TimestampSigner values."""
+    cleaned = unquote((raw_state or "").strip())
+    if not cleaned:
+        raise signing.BadSignature("Empty state")
+    if ":" not in cleaned:
+        padded = cleaned + "=" * (-len(cleaned) % 4)
+        cleaned = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+    return int(OAUTH_STATE_SIGNER.unsign(cleaned, max_age=OAUTH_STATE_MAX_AGE_SECONDS))
 
 
 def get_frontend_url() -> str:
@@ -70,7 +88,7 @@ class BrokerAuthUrlView(APIView):
                     {"error": "Upstox OAuth is not configured on this server (missing UPSTOX_API_KEY). Use Sandbox Demo Mode or contact admin."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            signed_state = OAUTH_STATE_SIGNER.sign(str(request.user.id))
+            signed_state = encode_oauth_state(request.user.id)
             auth_url = UpstoxBrokerService.get_auth_url(redirect_uri=redirect_uri, state=signed_state)
             return Response({
                 "broker": "UPSTOX",
@@ -108,12 +126,18 @@ class BrokerCallbackView(APIView):
         user = get_authenticated_user(request)
         if state:
             try:
-                user_id = int(OAUTH_STATE_SIGNER.unsign(state, max_age=OAUTH_STATE_MAX_AGE_SECONDS))
+                user_id = decode_oauth_state(state)
                 user = User.objects.filter(id=user_id).first()
-            except (signing.BadSignature, signing.SignatureExpired, ValueError):
+            except signing.SignatureExpired:
+                print("[BrokerCallback] OAuth state expired")
+                if request.method == "GET":
+                    return redirect(f"{frontend_url}/register?broker_error=state_expired")
+                return Response({"error": "OAuth state expired. Please try connecting again."}, status=status.HTTP_400_BAD_REQUEST)
+            except (signing.BadSignature, ValueError, Exception) as state_err:
+                print(f"[BrokerCallback] Invalid OAuth state ({type(state_err).__name__}, len={len(str(state))})")
                 if request.method == "GET":
                     return redirect(f"{frontend_url}/register?broker_error=invalid_state")
-                return Response({"error": "Invalid or expired OAuth state"}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"error": "Invalid OAuth state"}, status=status.HTTP_400_BAD_REQUEST)
 
         if not user:
             if request.method == "GET":
