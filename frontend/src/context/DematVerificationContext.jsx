@@ -16,10 +16,21 @@ export const DematVerificationProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [loadingFunds, setLoadingFunds] = useState(false);
 
+  const getAuthHeaders = useCallback(() => {
+    const token = localStorage.getItem('authTokens')
+      ? JSON.parse(localStorage.getItem('authTokens')).access
+      : null;
+    return token ? { Authorization: `Bearer ${token}` } : null;
+  }, []);
+
   const fetchFunds = useCallback(async () => {
+    const headers = getAuthHeaders();
+    if (!headers) {
+      return;
+    }
     try {
       setLoadingFunds(true);
-      const res = await axios.get('/api/broker/funds/');
+      const res = await axios.get('/api/broker/funds/', { headers });
       if (res.data && res.data.funds) {
         const equity = res.data.funds.equity || {};
         const newMargin = Number(equity.available_margin || 0);
@@ -49,15 +60,18 @@ export const DematVerificationProvider = ({ children }) => {
     } finally {
       setLoadingFunds(false);
     }
-  }, []);
+  }, [getAuthHeaders]);
 
   const checkVerification = useCallback(async () => {
     try {
-      const token = localStorage.getItem('authTokens')
-        ? JSON.parse(localStorage.getItem('authTokens')).access
-        : null;
+      const headers = getAuthHeaders();
+      if (!headers) {
+        setIsDematVerified(false);
+        setDematAccount(null);
+        setDematFunds({ availableMargin: 0, usedMargin: 0, payinAmount: 0 });
+        return;
+      }
 
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const res = await axios.get('/api/broker/verification-status/', { headers });
 
       if (res.data) {
@@ -66,6 +80,7 @@ export const DematVerificationProvider = ({ children }) => {
         setDematAccount({
           broker: res.data.broker_name,
           ucc: res.data.ucc,
+          accountHolder: res.data.broker_user_name,
           isSandbox: res.data.is_sandbox,
           isTrader: res.data.is_trader,
           isTraderVerified: res.data.is_trader_verified,
@@ -82,7 +97,7 @@ export const DematVerificationProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [fetchFunds]);
+  }, [fetchFunds, getAuthHeaders]);
 
   // Window focus listener and periodic polling for real-time fund deposits
   useEffect(() => {
@@ -122,7 +137,12 @@ export const DematVerificationProvider = ({ children }) => {
 
   const connectLiveUpstox = async () => {
     try {
-      const res = await axios.get('/api/broker/auth-url/?broker=UPSTOX');
+      const headers = getAuthHeaders();
+      if (!headers) {
+        window.location.href = '/login';
+        return;
+      }
+      const res = await axios.get('/api/broker/auth-url/?broker=UPSTOX', { headers });
       if (res.data.auth_url) {
         window.location.href = res.data.auth_url;
       }

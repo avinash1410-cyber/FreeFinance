@@ -236,7 +236,11 @@ const Profile = () => {
   const fetchFunds = async () => {
     setLoadingFunds(true);
     try {
-      const res = await axios.get('/api/broker/funds/');
+      const token = localStorage.getItem('authTokens')
+        ? JSON.parse(localStorage.getItem('authTokens')).access
+        : null;
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const res = await axios.get('/api/broker/funds/', { headers });
       setFundsData(res.data);
     } catch (e) {
       console.error('Error fetching broker funds:', e);
@@ -254,9 +258,9 @@ const Profile = () => {
   const availableMargin = equityFunds.available_margin != null ? Number(equityFunds.available_margin) : 0;
   const usedMargin = equityFunds.used_margin != null ? Number(equityFunds.used_margin) : 0;
   const payinAmount = equityFunds.payin_amount != null ? Number(equityFunds.payin_amount) : 0;
-  const platformBalance = fundsData?.platform_balance != null ? Number(fundsData.platform_balance) : 150000;
+  const platformBalance = fundsData?.platform_balance != null ? Number(fundsData.platform_balance) : 0;
 
-  const displayName = fundsData?.account_holder || dematAccount?.ucc || user?.username || 'Trader';
+  const displayName = fundsData?.account_holder || dematAccount?.accountHolder || user?.username || 'Trader';
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
@@ -281,7 +285,7 @@ const Profile = () => {
                 <span>•</span>
                 <span>Broker: <strong>{fundsData?.broker || dematAccount?.broker || 'UPSTOX'}</strong></span>
                 <span>•</span>
-                <span>UCC: <strong>{fundsData?.ucc || dematAccount?.ucc || '8KB582'}</strong></span>
+                <span>UCC: <strong>{fundsData?.ucc || dematAccount?.ucc || 'Not Linked'}</strong></span>
               </Subtitle>
             </div>
           </UserInfo>

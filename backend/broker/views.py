@@ -1,6 +1,9 @@
 import os
 import re
 import uuid
+from urllib.parse import urlencode
+from django.core import signing
+from django.shortcuts import redirect
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -11,19 +14,26 @@ from .models import UserBrokerAccount
 from .services.upstox_service import UpstoxBrokerService
 
 
-def get_current_or_default_user(request):
-    """Returns the authenticated user or falls back to the first user for demo/testing."""
+OAUTH_STATE_SIGNER = signing.TimestampSigner(salt="freefinance-upstox-oauth-state")
+OAUTH_STATE_MAX_AGE_SECONDS = 600  # 10 minutes
+
+
+def get_frontend_url() -> str:
+    return os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+
+
+def get_authenticated_user(request):
+    """Returns only the genuinely authenticated user (never falls back to another user)."""
     if request.user and request.user.is_authenticated:
         return request.user
-    first_user = User.objects.first()
-    return first_user
+    return None
 
 
 class BrokerStatusView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        user = get_current_or_default_user(request)
+        user = get_authenticated_user(request)
         if not user:
             return Response({"connected": False, "accounts": []}, status=status.HTTP_200_OK)
 
@@ -47,14 +57,21 @@ class BrokerStatusView(APIView):
 
 
 class BrokerAuthUrlView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         broker = request.query_params.get("broker", "UPSTOX").upper()
         redirect_uri = request.query_params.get("redirect_uri")
 
         if broker == "UPSTOX":
-            auth_url = UpstoxBrokerService.get_auth_url(redirect_uri)
+            api_key = os.getenv("UPSTOX_API_KEY", "").strip()
+            if not api_key:
+                return Response(
+                    {"error": "Upstox OAuth is not configured on this server (missing UPSTOX_API_KEY). Use Sandbox Demo Mode or contact admin."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            signed_state = OAUTH_STATE_SIGNER.sign(str(request.user.id))
+            auth_url = UpstoxBrokerService.get_auth_url(redirect_uri=redirect_uri, state=signed_state)
             return Response({
                 "broker": "UPSTOX",
                 "auth_url": auth_url,
@@ -64,7 +81,7 @@ class BrokerAuthUrlView(APIView):
                 )
             })
 
-        return Response({"error": f"Broker '{broker}' is not supported yet."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"error": f"Live OAuth for '{broker}' is not supported yet."}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class BrokerCallbackView(APIView):
@@ -78,21 +95,39 @@ class BrokerCallbackView(APIView):
 
     def _handle_callback(self, request, broker_name):
         code = request.GET.get("code") or request.data.get("code")
+        state = request.GET.get("state") or request.data.get("state")
         redirect_uri = request.GET.get("redirect_uri") or request.data.get("redirect_uri")
+        frontend_url = get_frontend_url()
 
         if not code:
+            if request.method == "GET":
+                return redirect(f"{frontend_url}/register?broker_error=missing_code")
             return Response({"error": "Authorization code is required"}, status=status.HTTP_400_BAD_REQUEST)
 
-        user = get_current_or_default_user(request)
+        # Resolve user strictly from signed OAuth state or authenticated JWT (never User.objects.first())
+        user = get_authenticated_user(request)
+        if state:
+            try:
+                user_id = int(OAUTH_STATE_SIGNER.unsign(state, max_age=OAUTH_STATE_MAX_AGE_SECONDS))
+                user = User.objects.filter(id=user_id).first()
+            except (signing.BadSignature, signing.SignatureExpired, ValueError):
+                if request.method == "GET":
+                    return redirect(f"{frontend_url}/register?broker_error=invalid_state")
+                return Response({"error": "Invalid or expired OAuth state"}, status=status.HTTP_400_BAD_REQUEST)
+
         if not user:
-            return Response({"error": "User session not found"}, status=status.HTTP_401_UNAUTHORIZED)
+            if request.method == "GET":
+                return redirect(f"{frontend_url}/login?broker_error=auth_required")
+            return Response({"error": "Authentication required to link a broker account"}, status=status.HTTP_401_UNAUTHORIZED)
 
         # Exchange code for access token
         token_data = UpstoxBrokerService.exchange_code_for_token(code, redirect_uri)
         if "error" in token_data:
+            if request.method == "GET":
+                return redirect(f"{frontend_url}/register?{urlencode({'broker_error': token_data['error'][:120]})}")
             return Response({"error": token_data["error"]}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Save or update broker account
+        # Save or update broker account for this exact user
         acc, _ = UserBrokerAccount.objects.update_or_create(
             user=user,
             broker_name=broker_name.upper(),
@@ -105,20 +140,25 @@ class BrokerCallbackView(APIView):
             }
         )
 
-        # Sync verification status with Trader profile
-        try:
-            from trader.models import Trader
-            Trader.objects.filter(cust__user=user).update(
-                is_verified=True,
-                upstox_ucc=acc.broker_user_id
-            )
-        except Exception as e:
-            print(f"[Trader verification sync error]: {e}")
+        # Sync verification status with existing Trader profile only (do not auto-promote investors to traders)
+        if not acc.is_sandbox:
+            try:
+                from trader.models import Trader
+                Trader.objects.filter(cust__user=user).update(
+                    is_verified=True,
+                    upstox_ucc=acc.broker_user_id
+                )
+            except Exception as e:
+                print(f"[Trader verification sync error]: {e}")
 
-        # If accessed via browser redirect, smoothly return to frontend UI
+        # If accessed via browser redirect, return to live FRONTEND_URL
         if request.method == "GET":
-            from django.shortcuts import redirect
-            return redirect(f"http://localhost:3000/?upstox_connected=true&ucc={acc.broker_user_id}&broker=UPSTOX")
+            params = urlencode({
+                "upstox_connected": "true",
+                "ucc": acc.broker_user_id,
+                "broker": broker_name.upper()
+            })
+            return redirect(f"{frontend_url}/?{params}")
 
         return Response({
             "status": "SUCCESS",
@@ -134,13 +174,10 @@ class BrokerCallbackView(APIView):
 
 
 class BrokerHoldingsView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        user = get_current_or_default_user(request)
-        if not user:
-            return Response({"holdings": [], "total_portfolio_value": 0}, status=status.HTTP_200_OK)
-
+        user = request.user
         acc = UserBrokerAccount.objects.filter(user=user, is_active=True).first()
         if not acc:
             return Response({
@@ -151,7 +188,6 @@ class BrokerHoldingsView(APIView):
 
         holdings = UpstoxBrokerService.get_holdings(acc.access_token, is_sandbox=acc.is_sandbox)
 
-        # Compute portfolio summary statistics
         total_current_value = sum(h["quantity"] * h["last_price"] for h in holdings)
         total_invested_value = sum(h["quantity"] * h["average_price"] for h in holdings)
         total_pnl = total_current_value - total_invested_value
@@ -171,19 +207,12 @@ class BrokerHoldingsView(APIView):
 
 
 class BrokerSessionView(APIView):
-    """
-    Returns active Demat broker session and auto-generates JWT tokens for the frontend.
-    Allows seamless auto-login when a broker account is linked.
-    """
-    permission_classes = [AllowAny]
+    """Returns active Demat broker session for the currently authenticated user only."""
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        user = get_current_or_default_user(request)
-        if not user:
-            return Response({"authenticated": False}, status=status.HTTP_200_OK)
-
+        user = request.user
         acc = UserBrokerAccount.objects.filter(user=user, is_active=True).first()
-        refresh = RefreshToken.for_user(user)
 
         return Response({
             "authenticated": True,
@@ -200,24 +229,15 @@ class BrokerSessionView(APIView):
                 "name": acc.broker_user_name if acc else None,
                 "is_sandbox": acc.is_sandbox if acc else False,
             },
-            "tokens": {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-            }
         }, status=status.HTTP_200_OK)
 
 
 class BrokerFundsView(APIView):
-    """
-    Fetches real-time funds, cash balance, and margin directly from Upstox via official API.
-    """
-    permission_classes = [AllowAny]
+    """Fetches real-time funds, cash balance, and margin for the authenticated user."""
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        user = get_current_or_default_user(request)
-        if not user:
-            return Response({"error": "User not authenticated"}, status=status.HTTP_401_UNAUTHORIZED)
-
+        user = request.user
         acc = UserBrokerAccount.objects.filter(user=user, is_active=True).first()
         platform_balance = 0.0
         try:
@@ -246,10 +266,10 @@ class BrokerFundsView(APIView):
 
 
 class BrokerOrderView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        user = get_current_or_default_user(request)
+        user = request.user
         symbol = request.data.get("symbol")
         quantity = request.data.get("quantity")
         side = request.data.get("side", "BUY").upper()
@@ -280,40 +300,32 @@ class BrokerOrderView(APIView):
 
 
 class BrokerSandboxConnectView(APIView):
-    """One-click connect to test Demat features immediately while waiting for Upstox KYC approval."""
-    permission_classes = [AllowAny]
+    """Links a Sandbox Demo Demat account strictly to the currently logged-in user."""
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        user = get_current_or_default_user(request)
-        if not user:
-            # Create a default demo user if none exists
-            user, _ = User.objects.get_or_create(username="demouser", defaults={"email": "demo@freefinance.com"})
+        user = request.user
+        broker_name = str(request.data.get("broker_name") or "UPSTOX").upper()
+        raw_ucc = str(request.data.get("ucc") or "").strip()
+        if not raw_ucc:
+            raw_ucc = f"SANDBOX_{broker_name[:4]}_{uuid.uuid4().hex[:6].upper()}"
+        display_name = str(request.data.get("name") or "").strip() or f"{user.username} (Sandbox Demo)"
 
         acc, _ = UserBrokerAccount.objects.update_or_create(
             user=user,
-            broker_name="UPSTOX",
+            broker_name=broker_name,
             defaults={
-                "broker_user_id": "UCC_UPSTOX_DEMO",
-                "broker_user_name": f"{user.username} (Upstox Demo)",
-                "access_token": "sandbox_token_demo_mode",
+                "broker_user_id": raw_ucc,
+                "broker_user_name": display_name,
+                "access_token": f"sandbox_token_{uuid.uuid4().hex}",
                 "is_sandbox": True,
                 "is_active": True
             }
         )
 
-        # Sync verification status with Trader profile
-        try:
-            from trader.models import Trader
-            Trader.objects.filter(cust__user=user).update(
-                is_verified=True,
-                upstox_ucc=acc.broker_user_id
-            )
-        except Exception as e:
-            print(f"[Trader sandbox verification sync error]: {e}")
-
         return Response({
             "status": "SUCCESS",
-            "message": "Connected to Upstox Sandbox Demat Account! You can now test portfolio and trades.",
+            "message": "Connected to Sandbox Demo Mode! You can now explore portfolio and simulated trades.",
             "account": {
                 "broker": acc.broker_name,
                 "ucc": acc.broker_user_id,
@@ -324,35 +336,34 @@ class BrokerSandboxConnectView(APIView):
 
 
 class BrokerDisconnectView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        user = get_current_or_default_user(request)
-        if user:
-            UserBrokerAccount.objects.filter(user=user).update(is_active=False)
-            try:
-                from trader.models import Trader
-                Trader.objects.filter(cust__user=user).update(is_verified=False)
-            except Exception:
-                pass
+        user = request.user
+        UserBrokerAccount.objects.filter(user=user).update(is_active=False)
+        try:
+            from trader.models import Trader
+            Trader.objects.filter(cust__user=user).update(is_verified=False)
+        except Exception:
+            pass
         return Response({"status": "SUCCESS", "message": "Broker account disconnected."})
 
 
 class BrokerVerificationStatusView(APIView):
     """
     Central verification endpoint.
-    Determines whether user is verified via Upstox Demat or restricted to view-only mode on http://localhost:3000/.
+    Returns verification status strictly for the authenticated user (view-only if logged out).
     """
     permission_classes = [AllowAny]
 
     def get(self, request):
-        user = get_current_or_default_user(request)
-        if not user or not user.is_authenticated:
+        user = get_authenticated_user(request)
+        if not user:
             return Response({
                 "is_authenticated": False,
                 "is_demat_verified": False,
                 "view_only": True,
-                "message": "User not authenticated. View-only mode active on http://localhost:3000/."
+                "message": "User not authenticated. View-only mode active."
             }, status=status.HTTP_200_OK)
 
         acc = UserBrokerAccount.objects.filter(user=user, is_active=True).first()
@@ -370,6 +381,7 @@ class BrokerVerificationStatusView(APIView):
             "view_only": not is_verified,
             "broker_name": acc.broker_name if acc else None,
             "ucc": acc.broker_user_id if acc else None,
+            "broker_user_name": acc.broker_user_name if acc else None,
             "is_sandbox": acc.is_sandbox if acc else False,
             "is_trader": is_trader,
             "is_trader_verified": is_trader_verified,
@@ -379,91 +391,42 @@ class BrokerVerificationStatusView(APIView):
 
 class BrokerSSOLoginRegisterView(APIView):
     """
-    Seamless Demat Broker SSO:
-    Registers or logs in a user using their connected Broker identity (Upstox, Zerodha, Groww, Angel One, Dhan).
-    Creates a verified account and issues JWT tokens directly without manual forms.
+    Links a broker sandbox account to an already authenticated user.
+    No longer creates passwordless accounts, mints JWTs for arbitrary UCCs,
+    grants free wallet balance, or auto-promotes investors to verified traders.
     """
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        broker_name = request.data.get("broker_name", "UPSTOX").upper()
-        raw_ucc = request.data.get("ucc")
+        user = request.user
+        broker_name = str(request.data.get("broker_name") or "UPSTOX").upper()
+        raw_ucc = str(request.data.get("ucc") or "").strip()
         if not raw_ucc:
-            raw_ucc = f"{broker_name[:4]}_{uuid.uuid4().hex[:6].upper()}"
+            raw_ucc = f"SANDBOX_{broker_name[:4]}_{uuid.uuid4().hex[:6].upper()}"
+        display_name = str(request.data.get("name") or "").strip() or f"{user.username} ({broker_name.title()} Sandbox)"
 
-        display_name = request.data.get("name") or f"{broker_name.title()} Trader ({raw_ucc})"
-        is_sandbox = request.data.get("is_sandbox", True)
-        access_token = request.data.get("access_token") or f"broker_token_{uuid.uuid4().hex}"
-
-        # If user is already authenticated in session
-        if request.user and request.user.is_authenticated:
-            user = request.user
-        else:
-            safe_ucc = re.sub(r'[^a-zA-Z0-9_]', '_', raw_ucc.lower())
-            username = f"{broker_name.lower()}_{safe_ucc}"
-            email = request.data.get("email") or f"{username}@broker.freefinance.internal"
-
-            user, created = User.objects.get_or_create(username=username, defaults={
-                "email": email,
-                "first_name": display_name[:30]
-            })
-            if created:
-                user.set_unusable_password()
-                user.save()
-
-        # Ensure Customer record exists
         from account.models import Customer
-        cust, _ = Customer.objects.get_or_create(user=user, defaults={
-            "phone": "9876543210",
-            "add": "India",
-            "balance": 100000
-        })
+        Customer.objects.get_or_create(user=user, defaults={"balance": 0})
 
-        # Save/update UserBrokerAccount
         acc, _ = UserBrokerAccount.objects.update_or_create(
             user=user,
             broker_name=broker_name,
             defaults={
                 "broker_user_id": raw_ucc,
                 "broker_user_name": display_name,
-                "access_token": access_token,
-                "is_sandbox": is_sandbox,
+                "access_token": f"sandbox_token_{uuid.uuid4().hex}",
+                "is_sandbox": True,
                 "is_active": True
             }
         )
 
-        # Mark Trader as verified via this broker
-        from trader.models import Trader
-        trader, _ = Trader.objects.get_or_create(cust=cust, defaults={
-            "Trader": True,
-            "is_verified": True,
-            "upstox_ucc": raw_ucc
-        })
-        trader.Trader = True
-        trader.is_verified = True
-        trader.upstox_ucc = raw_ucc
-        trader.save()
-
-        # Issue JWT tokens
-        refresh = RefreshToken.for_user(user)
-
         return Response({
             "status": "SUCCESS",
-            "message": f"Successfully connected & authenticated via {broker_name} Demat account!",
-            "tokens": {
-                "refresh": str(refresh),
-                "access": str(refresh.access_token)
-            },
-            "user": {
-                "id": user.id,
-                "username": user.username,
-                "email": user.email,
-                "display_name": display_name,
-                "broker": broker_name,
-                "ucc": raw_ucc,
-                "is_verified": True,
-                "is_sandbox": is_sandbox
+            "message": f"Sandbox demo account linked for {broker_name}.",
+            "account": {
+                "broker": acc.broker_name,
+                "ucc": acc.broker_user_id,
+                "name": acc.broker_user_name,
+                "is_sandbox": True
             }
         }, status=status.HTTP_200_OK)
-
-

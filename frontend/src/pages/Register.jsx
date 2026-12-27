@@ -1,6 +1,6 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import axios from 'axios';
 import AuthContext from '../context/AuthContext';
 import { useDematVerification } from '../context/DematVerificationContext';
@@ -11,6 +11,7 @@ import LaunchIcon from '@mui/icons-material/Launch';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import SecurityIcon from '@mui/icons-material/Security';
+import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import CircularProgress from '@mui/material/CircularProgress';
 
 const fadeIn = keyframes`
@@ -277,72 +278,181 @@ const FooterNotes = styled.div`
 `;
 
 const BROKERS = [
-  { id: 'UPSTOX', name: 'Upstox', tag: 'Fast OAuth & API', color: '#6366f1', initials: 'UP' },
-  { id: 'ZERODHA', name: 'Zerodha', tag: 'Kite Connect', color: '#ea580c', initials: 'ZD' },
-  { id: 'GROWW', name: 'Groww', tag: 'Retail Demat', color: '#00d09c', initials: 'GW' },
-  { id: 'ANGEL_ONE', name: 'Angel One', tag: 'SmartAPI', color: '#0284c7', initials: 'AO' },
-  { id: 'DHAN', name: 'Dhan', tag: 'Trader Gateway', color: '#8b5cf6', initials: 'DH' },
+  { id: 'UPSTOX', name: 'Upstox', tag: 'Official OAuth 2.0', color: '#6366f1', initials: 'UP', oauthSupported: true },
+  { id: 'ZERODHA', name: 'Zerodha', tag: 'Coming Soon', color: '#ea580c', initials: 'ZD', oauthSupported: false },
+  { id: 'GROWW', name: 'Groww', tag: 'Coming Soon', color: '#00d09c', initials: 'GW', oauthSupported: false },
+  { id: 'ANGEL_ONE', name: 'Angel One', tag: 'Coming Soon', color: '#0284c7', initials: 'AO', oauthSupported: false },
+  { id: 'DHAN', name: 'Dhan', tag: 'Coming Soon', color: '#8b5cf6', initials: 'DH', oauthSupported: false },
 ];
 
-const Register = () => {
-  const [selectedBroker, setSelectedBroker] = useState(BROKERS[0]);
-  const [ucc, setUcc] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [loading, setLoading] = useState(false);
+const ErrorBanner = styled.div`
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 18px;
+`;
 
-  const { loginWithTokens } = useContext(AuthContext);
+const StepRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  font-size: 12px;
+  font-weight: 700;
+`;
+
+const StepChip = styled.span`
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: ${({ active }) => (active ? '#ffffff' : '#94a3b8')};
+  background: ${({ active }) => (active ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255, 255, 255, 0.05)')};
+  border: 1px solid ${({ active }) => (active ? '#10b981' : 'rgba(255, 255, 255, 0.1)')};
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+`;
+
+const FormGrid = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+`;
+
+const Register = () => {
+  const { user, authTokens, loginWithTokens } = useContext(AuthContext);
   const { checkVerification } = useDematVerification();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleInstantConnect = async () => {
+  // Step 1: Real Account Registration state
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [formError, setFormError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  // Step 2: Broker Link state (only after login)
+  const [selectedBroker, setSelectedBroker] = useState(BROKERS[0]);
+  const [ucc, setUcc] = useState('');
+  const [displayName, setDisplayName] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const brokerErr = params.get('broker_error');
+    if (brokerErr) {
+      setFormError(`Broker link failed: ${brokerErr}`);
+    }
+  }, [location.search]);
+
+  const getAuthHeaders = () => {
+    const token =
+      authTokens?.access ||
+      (localStorage.getItem('authTokens')
+        ? JSON.parse(localStorage.getItem('authTokens')).access
+        : null);
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  const handleRegisterAccount = async (e) => {
+    e.preventDefault();
+    setFormError('');
+
+    if (!email.trim() || !phone.trim() || !password) {
+      setFormError('Email, phone number, and password are required.');
+      return;
+    }
+    if (password.length < 6) {
+      setFormError('Password must be at least 6 characters.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const clientCode = ucc.trim() || `DEMO_${selectedBroker.id}_${Math.floor(100000 + Math.random() * 900000)}`;
-      const name = displayName.trim() || `${selectedBroker.name} Verified Trader`;
-
-      const res = await axios.post('/api/broker/sso/', {
-        broker_name: selectedBroker.id,
-        ucc: clientCode,
-        name: name,
-        is_sandbox: true
+      const regRes = await axios.post('/account/register/', {
+        username: username.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        password,
       });
 
-      if (res.data && res.data.tokens) {
-        // Authenticate user with broker issued JWT session
-        loginWithTokens(res.data.tokens);
-        await checkVerification();
+      const createdUsername = regRes.data?.username || username.trim();
+      const tokenRes = await axios.post('/api/token/', {
+        username: createdUsername,
+        password,
+      });
 
+      if (tokenRes.data?.access) {
+        loginWithTokens(tokenRes.data);
+        await checkVerification();
         if (showToast) {
-          showToast(`Successfully connected via ${selectedBroker.name} Demat account (${clientCode})!`, 'success');
+          showToast(`Account created for @${createdUsername}! You can link a broker below or skip for now.`, 'success');
         }
-        navigate('/');
       }
     } catch (err) {
-      console.error('Broker integration failed:', err);
+      const msg =
+        err.response?.data?.error ||
+        err.response?.data?.detail ||
+        err.response?.data?.response ||
+        'Registration failed. Please check your details and try again.';
+      setFormError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConnectSandbox = async () => {
+    setFormError('');
+    setLoading(true);
+    try {
+      const res = await axios.post(
+        '/api/broker/sandbox-connect/',
+        {
+          broker_name: selectedBroker.id,
+          ucc: ucc.trim() || undefined,
+          name: displayName.trim() || undefined,
+        },
+        { headers: getAuthHeaders() }
+      );
+
+      await checkVerification();
       if (showToast) {
-        showToast('Failed to connect broker account. Please try again.', 'error');
+        showToast(res.data?.message || 'Sandbox demo account linked!', 'success');
       }
+      navigate('/');
+    } catch (err) {
+      const msg = err.response?.data?.error || err.response?.data?.detail || 'Could not link sandbox demo account.';
+      setFormError(msg);
     } finally {
       setLoading(false);
     }
   };
 
   const handleLiveOAuth = async () => {
-    if (selectedBroker.id === 'UPSTOX') {
-      try {
-        const res = await axios.get('/api/broker/auth-url/?broker=UPSTOX');
-        if (res.data.auth_url) {
-          window.location.href = res.data.auth_url;
-        }
-      } catch (e) {
-        if (showToast) showToast('Could not fetch Upstox OAuth URL', 'error');
+    setFormError('');
+    if (!selectedBroker.oauthSupported) {
+      setFormError(`Live OAuth for ${selectedBroker.name} is coming soon. Please use Upstox or Sandbox Demo Mode.`);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await axios.get(`/api/broker/auth-url/?broker=${selectedBroker.id}`, {
+        headers: getAuthHeaders(),
+      });
+      if (res.data?.auth_url) {
+        window.location.href = res.data.auth_url;
       }
-    } else {
-      if (showToast) {
-        showToast(`Connecting live ${selectedBroker.name} OAuth gateway... You can also use Instant Connect below to start immediately!`, 'info');
-      }
-      await handleInstantConnect();
+    } catch (err) {
+      const msg = err.response?.data?.error || 'Could not start Upstox OAuth flow.';
+      setFormError(msg);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -351,95 +461,183 @@ const Register = () => {
       <Container>
         <Header>
           <LogoRing>
-            <AccountBalanceIcon fontSize="medium" />
+            {user ? <AccountBalanceIcon fontSize="medium" /> : <PersonAddIcon fontSize="medium" />}
           </LogoRing>
-          <Title>Integrate Your Demat Account</Title>
+          <Title>{user ? 'Link Your Demat Account' : 'Create Your FreeFinance Account'}</Title>
           <Subtitle>
-            FreeFinance is an execution & analytics platform. Instead of creating a new Demat account, link your existing Indian broker to trade and manage portfolios.
+            {user
+              ? `Signed in as @${user.username}. Connect your real Upstox Demat via OAuth 2.0, or try Sandbox Demo Mode.`
+              : 'Sign up as an investor with your own credentials first. You can link your Demat broker right after.'}
           </Subtitle>
         </Header>
 
-        <InfoBox>
-          <SecurityIcon fontSize="small" style={{ flexShrink: 0 }} />
-          <span>
-            SEBI Compliant: We never store your broker passwords. Authentication is secured via official Broker OAuth 2.0 & API tokens.
-          </span>
-        </InfoBox>
+        <StepRow>
+          <StepChip active={!user}>
+            {user ? <CheckCircleIcon style={{ fontSize: 14, color: '#10b981' }} /> : null}
+            1. Account Signup
+          </StepChip>
+          <ArrowForwardIcon style={{ fontSize: 14, color: '#64748b' }} />
+          <StepChip active={Boolean(user)}>2. Link Demat (Optional)</StepChip>
+        </StepRow>
 
-        <Label style={{ display: 'block', marginBottom: 10 }}>Select Your Indian Stockbroker:</Label>
-        <BrokerGrid>
-          {BROKERS.map((b) => (
-            <BrokerCard
-              key={b.id}
-              selected={selectedBroker.id === b.id}
-              brandColor={b.color}
-              onClick={() => setSelectedBroker(b)}
-            >
-              {selectedBroker.id === b.id && <ActiveIndicator />}
-              <BrokerBadge color={b.color}>{b.initials}</BrokerBadge>
-              <BrokerName>{b.name}</BrokerName>
-              <BrokerTag>{b.tag}</BrokerTag>
-            </BrokerCard>
-          ))}
-        </BrokerGrid>
+        {formError && <ErrorBanner>{formError}</ErrorBanner>}
 
-        <ConnectionSection>
-          <SectionHeading>
-            <span>Link {selectedBroker.name} Demat</span>
-            <span style={{ fontSize: 12, color: '#10b981', fontWeight: 600 }}>Active Gateway</span>
-          </SectionHeading>
+        {!user ? (
+          <form onSubmit={handleRegisterAccount}>
+            <ConnectionSection>
+              <FormGrid>
+                <FieldCol>
+                  <Label>Display Name / Username</Label>
+                  <StyledInput
+                    type="text"
+                    placeholder="e.g. avinash_trader"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                  />
+                </FieldCol>
 
-          <InputGroup>
-            <FieldCol>
-              <Label>Client ID / UCC (Unique Client Code)</Label>
-              <StyledInput
-                type="text"
-                placeholder={`e.g. ${selectedBroker.id.slice(0, 3)}12345 (Leave blank for auto-generate)`}
-                value={ucc}
-                onChange={(e) => setUcc(e.target.value)}
-              />
-            </FieldCol>
+                <FieldCol>
+                  <Label>Email Address *</Label>
+                  <StyledInput
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </FieldCol>
 
-            <FieldCol>
-              <Label>Trader Display Name</Label>
-              <StyledInput
-                type="text"
-                placeholder={`e.g. ${selectedBroker.name} Trader`}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-              />
-            </FieldCol>
-          </InputGroup>
+                <FieldCol>
+                  <Label>Phone Number *</Label>
+                  <StyledInput
+                    type="tel"
+                    required
+                    placeholder="+91 9876543210"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </FieldCol>
 
-          <ActionRow>
-            <PrimarySubmitBtn
-              brandColor={selectedBroker.color}
-              onClick={handleInstantConnect}
-              disabled={loading}
-            >
-              <FlashOnIcon fontSize="small" />
-              {loading ? (
-                <>
-                  <CircularProgress size={16} color="inherit" />
-                  <span>Connecting Demat...</span>
-                </>
-              ) : (
-                `Instant Connect ${selectedBroker.name} (Start Now)`
-              )}
-            </PrimarySubmitBtn>
+                <FieldCol>
+                  <Label>Password *</Label>
+                  <StyledInput
+                    type="password"
+                    required
+                    placeholder="Minimum 6 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </FieldCol>
 
-            <SecondaryActionBtn onClick={handleLiveOAuth} disabled={loading}>
-              <LaunchIcon fontSize="small" />
-              Connect via Official {selectedBroker.name} OAuth Dialog
-            </SecondaryActionBtn>
-          </ActionRow>
-        </ConnectionSection>
+                <PrimarySubmitBtn type="submit" brandColor="#10b981" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <CircularProgress size={16} color="inherit" />
+                      <span>Creating Account...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Create Account & Continue</span>
+                      <ArrowForwardIcon fontSize="small" />
+                    </>
+                  )}
+                </PrimarySubmitBtn>
+              </FormGrid>
+            </ConnectionSection>
+          </form>
+        ) : (
+          <>
+            <InfoBox>
+              <SecurityIcon fontSize="small" style={{ flexShrink: 0 }} />
+              <span>
+                SEBI Compliant: We never store your broker passwords. Real Upstox OAuth redirects to Upstox directly and links only to your account (@{user.username}).
+              </span>
+            </InfoBox>
+
+            <Label style={{ display: 'block', marginBottom: 10 }}>Select Your Indian Stockbroker:</Label>
+            <BrokerGrid>
+              {BROKERS.map((b) => (
+                <BrokerCard
+                  key={b.id}
+                  selected={selectedBroker.id === b.id}
+                  brandColor={b.color}
+                  onClick={() => {
+                    setSelectedBroker(b);
+                    setFormError('');
+                  }}
+                >
+                  {selectedBroker.id === b.id && <ActiveIndicator />}
+                  <BrokerBadge color={b.color}>{b.initials}</BrokerBadge>
+                  <BrokerName>{b.name}</BrokerName>
+                  <BrokerTag>{b.tag}</BrokerTag>
+                </BrokerCard>
+              ))}
+            </BrokerGrid>
+
+            <ConnectionSection>
+              <SectionHeading>
+                <span>Link {selectedBroker.name} Demat</span>
+                <span style={{ fontSize: 12, color: selectedBroker.oauthSupported ? '#10b981' : '#f59e0b', fontWeight: 600 }}>
+                  {selectedBroker.oauthSupported ? 'OAuth Ready' : 'Sandbox Only (Coming Soon)'}
+                </span>
+              </SectionHeading>
+
+              <InputGroup>
+                <FieldCol>
+                  <Label>Sandbox Client ID / UCC (Optional)</Label>
+                  <StyledInput
+                    type="text"
+                    placeholder="Leave blank to auto-generate sandbox ID"
+                    value={ucc}
+                    onChange={(e) => setUcc(e.target.value)}
+                  />
+                </FieldCol>
+
+                <FieldCol>
+                  <Label>Display Name (Optional)</Label>
+                  <StyledInput
+                    type="text"
+                    placeholder={user.username}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                  />
+                </FieldCol>
+              </InputGroup>
+
+              <ActionRow>
+                {selectedBroker.oauthSupported && (
+                  <PrimarySubmitBtn
+                    brandColor={selectedBroker.color}
+                    onClick={handleLiveOAuth}
+                    disabled={loading}
+                  >
+                    <LaunchIcon fontSize="small" />
+                    <span>Connect via Official Upstox OAuth</span>
+                  </PrimarySubmitBtn>
+                )}
+
+                <SecondaryActionBtn onClick={handleConnectSandbox} disabled={loading}>
+                  <FlashOnIcon fontSize="small" />
+                  {loading ? 'Linking...' : `Connect ${selectedBroker.name} Sandbox (Demo Mode)`}
+                </SecondaryActionBtn>
+              </ActionRow>
+            </ConnectionSection>
+          </>
+        )}
 
         <FooterNotes>
-          <span>Already linked your Demat account?</span>
-          <Link to="/login">Sign In Here</Link>
-          <span>•</span>
-          <Link to="/">Back to Home (View-Only)</Link>
+          {!user ? (
+            <>
+              <span>Already have an account?</span>
+              <Link to="/login">Sign In Here</Link>
+              <span>•</span>
+              <Link to="/">Browse Markets (Guest)</Link>
+            </>
+          ) : (
+            <>
+              <Link to="/">Skip for now & Go to Home →</Link>
+            </>
+          )}
         </FooterNotes>
       </Container>
     </Page>

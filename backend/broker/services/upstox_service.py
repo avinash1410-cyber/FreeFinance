@@ -20,10 +20,18 @@ class UpstoxBrokerService:
     """
 
     @classmethod
-    def get_auth_url(cls, redirect_uri: str = None) -> str:
+    def get_auth_url(cls, redirect_uri: str = None, state: str = None) -> str:
+        from urllib.parse import quote
         redirect = redirect_uri or os.getenv("UPSTOX_REDIRECT_URI", UPSTOX_REDIRECT_URI)
         api_key = os.getenv("UPSTOX_API_KEY", UPSTOX_API_KEY)
-        return f"{UPSTOX_API_BASE}/login/authorization/dialog?response_type=code&client_id={api_key}&redirect_uri={redirect}"
+        url = (
+            f"{UPSTOX_API_BASE}/login/authorization/dialog"
+            f"?response_type=code&client_id={quote(api_key or '', safe='')}"
+            f"&redirect_uri={quote(redirect, safe='')}"
+        )
+        if state:
+            url += f"&state={quote(state, safe='')}"
+        return url
 
     @classmethod
     def exchange_code_for_token(cls, code: str, redirect_uri: str = None) -> dict:
