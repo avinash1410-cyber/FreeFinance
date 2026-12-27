@@ -106,7 +106,34 @@ WSGI_APPLICATION = 'back.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.0/ref/settings/#databases
 
-if os.environ.get('DB_NAME') or os.environ.get('POSTGRES_DB') or os.environ.get('DB_HOST'):
+import sys
+from urllib.parse import urlparse, parse_qs, unquote
+
+DATABASE_URL = os.environ.get('DATABASE_URL', '')
+DATABASE_URL_UNPOOLED = os.environ.get('DATABASE_URL_UNPOOLED', '')
+_is_migration_cmd = len(sys.argv) > 1 and sys.argv[1] in ('migrate', 'makemigrations', 'sqlmigrate', 'showmigrations')
+_selected_db_url = (DATABASE_URL_UNPOOLED or DATABASE_URL) if _is_migration_cmd else (DATABASE_URL or DATABASE_URL_UNPOOLED)
+
+if _selected_db_url:
+    _parsed = urlparse(_selected_db_url)
+    _query = parse_qs(_parsed.query)
+    _db_options = {}
+    if 'sslmode' in _query and _query['sslmode']:
+        _db_options['sslmode'] = _query['sslmode'][0]
+    elif _parsed.hostname and _parsed.hostname.endswith('neon.tech'):
+        _db_options['sslmode'] = 'require'
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': (_parsed.path or '/').lstrip('/'),
+            'USER': unquote(_parsed.username) if _parsed.username else '',
+            'PASSWORD': unquote(_parsed.password) if _parsed.password else '',
+            'HOST': _parsed.hostname or '',
+            'PORT': str(_parsed.port or 5432),
+            'OPTIONS': _db_options,
+        }
+    }
+elif os.environ.get('DB_NAME') or os.environ.get('POSTGRES_DB') or os.environ.get('DB_HOST'):
     DATABASES = {
         'default': {
             'ENGINE': os.environ.get('DB_ENGINE', 'django.db.backends.postgresql'),
