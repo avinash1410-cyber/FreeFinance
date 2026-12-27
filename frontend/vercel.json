@@ -2,76 +2,20 @@
   "installCommand": "npm install --legacy-peer-deps",
   "buildCommand": "CI=false npm run build",
   "outputDirectory": "build",
-  "rewrites": [
+  "routes": [
+    { "handle": "filesystem" },
     {
-      "source": "/stock/:path*",
+      "src": "^/(stock|trader)/(.*)",
       "has": [{ "type": "header", "key": "accept", "value": ".*text/html.*" }],
-      "destination": "/index.html"
+      "dest": "/index.html"
     },
     {
-      "source": "/trader/:path*",
-      "has": [{ "type": "header", "key": "accept", "value": ".*text/html.*" }],
-      "destination": "/index.html"
+      "src": "^/(api|account|trader|stock|relationship|rag|category|watchlist|order|design|paytm|admin)(/.*)?$",
+      "dest": "https://freefinance.onrender.com/$1$2"
     },
     {
-      "source": "/api/:path*",
-      "destination": "https://freefinance.onrender.com/api/:path*"
-    },
-    {
-      "source": "/account/:path*",
-      "destination": "https://freefinance.onrender.com/account/:path*"
-    },
-    {
-      "source": "/trader/:path*",
-      "destination": "https://freefinance.onrender.com/trader/:path*"
-    },
-    {
-      "source": "/trader",
-      "destination": "https://freefinance.onrender.com/trader/"
-    },
-    {
-      "source": "/stock/:path*",
-      "destination": "https://freefinance.onrender.com/stock/:path*"
-    },
-    {
-      "source": "/stock",
-      "destination": "https://freefinance.onrender.com/stock/"
-    },
-    {
-      "source": "/relationship/:path*",
-      "destination": "https://freefinance.onrender.com/relationship/:path*"
-    },
-    {
-      "source": "/rag/:path*",
-      "destination": "https://freefinance.onrender.com/rag/:path*"
-    },
-    {
-      "source": "/category/:path*",
-      "destination": "https://freefinance.onrender.com/category/:path*"
-    },
-    {
-      "source": "/watchlist/:path*",
-      "destination": "https://freefinance.onrender.com/watchlist/:path*"
-    },
-    {
-      "source": "/order/:path*",
-      "destination": "https://freefinance.onrender.com/order/:path*"
-    },
-    {
-      "source": "/design/:path*",
-      "destination": "https://freefinance.onrender.com/design/:path*"
-    },
-    {
-      "source": "/paytm/:path*",
-      "destination": "https://freefinance.onrender.com/paytm/:path*"
-    },
-    {
-      "source": "/admin/:path*",
-      "destination": "https://freefinance.onrender.com/admin/:path*"
-    },
-    {
-      "source": "/((?!(?:api|account|trader|stock|relationship|rag|category|watchlist|order|design|paytm|admin|static|images)(?:/|$)).*)",
-      "destination": "/index.html"
+      "src": "^/.*$",
+      "dest": "/index.html"
     }
   ]
 }
