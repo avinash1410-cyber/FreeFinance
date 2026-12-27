@@ -4,8 +4,8 @@ import requests
 from datetime import datetime, timezone
 
 
-UPSTOX_API_KEY = os.getenv("UPSTOX_API_KEY", "0d21db32-f277-480b-831e-04f5010a2cd4")
-UPSTOX_API_SECRET = os.getenv("UPSTOX_API_SECRET", "7yrdovdcf4")
+UPSTOX_API_KEY = os.getenv("UPSTOX_API_KEY", "")
+UPSTOX_API_SECRET = os.getenv("UPSTOX_API_SECRET", "")
 UPSTOX_REDIRECT_URI = os.getenv(
     "UPSTOX_REDIRECT_URI",
     "http://127.0.0.1:8000/api/broker/callback/upstox/"

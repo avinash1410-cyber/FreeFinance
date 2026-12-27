@@ -6,8 +6,11 @@ from relationship.models import RelationShip
 from order.models import Order
 from stock.models import Stock
 from watchlist.models import Watchlist
+from unittest.mock import patch
+from rest_framework.test import APIClient
 from .service import RAGService
 from .profile_dossier import ProfileDossierBuilder
+from .models import UserRAGSettings, mask_api_key, resolve_groq_api_key, validate_groq_api_key
 
 
 class ProfileDossierRAGTestCase(TestCase):
@@ -136,3 +139,103 @@ class ProfileDossierRAGTestCase(TestCase):
         self.assertEqual(dossier["investor"]["wallet"]["liquid_wallet_cash"], 75000)
         self.assertEqual(len(dossier["investor"]["watchlists"]), 1)
         self.assertEqual(len(dossier["investor"]["hired_traders"]), 1)
+
+
+class UserGroqAPIKeyTestCase(TestCase):
+    """Tests for encrypted per-user Groq API key storage, isolation, and RAG integration."""
+
+    def setUp(self):
+        self.alice = User.objects.create_user(username="alice_groq", password="Password123!")
+        self.bob = User.objects.create_user(username="bob_groq", password="Password123!")
+        self.stock_infy = Stock.objects.create(name="Infosys (INFY)", price=1600)
+        self.client = APIClient()
+
+    def test_encryption_roundtrip_and_masking(self):
+        key = "gsk_test_1234567890abcdefXYZ9"
+        settings_obj = UserRAGSettings.objects.create(user=self.alice)
+        settings_obj.set_groq_api_key(key)
+        settings_obj.save()
+
+        settings_obj.refresh_from_db()
+        self.assertTrue(settings_obj.has_groq_api_key)
+        self.assertNotIn(key, settings_obj.encrypted_groq_api_key)
+        self.assertEqual(settings_obj.get_groq_api_key(), key)
+        self.assertEqual(settings_obj.groq_key_hint, mask_api_key(key))
+        self.assertEqual(settings_obj.groq_key_hint, "gsk_...XYZ9")
+
+    def test_key_validation(self):
+        self.assertIsNotNone(validate_groq_api_key(""))
+        self.assertIsNotNone(validate_groq_api_key("sk-notgroqkey1234567890"))
+        self.assertIsNotNone(validate_groq_api_key("gsk_short"))
+        self.assertIsNotNone(validate_groq_api_key("gsk_has spaces in key 123456"))
+        self.assertIsNone(validate_groq_api_key("gsk_valid_key_1234567890abcdef"))
+
+    def test_settings_endpoint_requires_auth_and_never_returns_plaintext(self):
+        # Unauthenticated GET is rejected
+        unauth_res = self.client.get("/rag/settings/")
+        self.assertIn(unauth_res.status_code, (401, 403))
+
+        # Alice saves her key
+        alice_key = "gsk_alice_secret_key_9876543210"
+        self.client.force_authenticate(user=self.alice)
+        save_res = self.client.post("/rag/settings/", {"groq_api_key": alice_key}, format="json")
+        self.assertEqual(save_res.status_code, 200)
+        self.assertTrue(save_res.data["has_groq_api_key"])
+        self.assertEqual(save_res.data["groq_key_hint"], "gsk_...3210")
+        self.assertNotIn(alice_key, str(save_res.data))
+
+        # Alice GET returns masked hint only
+        get_res = self.client.get("/rag/settings/")
+        self.assertEqual(get_res.status_code, 200)
+        self.assertTrue(get_res.data["has_groq_api_key"])
+        self.assertNotIn(alice_key, str(get_res.data))
+
+        # Bob does NOT see Alice's key
+        self.client.force_authenticate(user=self.bob)
+        bob_res = self.client.get("/rag/settings/")
+        self.assertEqual(bob_res.status_code, 200)
+        self.assertFalse(bob_res.data["has_groq_api_key"])
+
+        # Alice deletes her key
+        self.client.force_authenticate(user=self.alice)
+        del_res = self.client.delete("/rag/settings/")
+        self.assertEqual(del_res.status_code, 200)
+        self.assertFalse(del_res.data["has_groq_api_key"])
+
+    def test_key_resolution_precedence_and_isolation(self):
+        alice_key = "gsk_alice_saved_1234567890abcdef"
+        override_key = "gsk_override_000000000000000000"
+        s = UserRAGSettings.objects.create(user=self.alice)
+        s.set_groq_api_key(alice_key)
+        s.save()
+
+        self.assertEqual(resolve_groq_api_key(self.alice), (alice_key, "user"))
+        self.assertEqual(resolve_groq_api_key(self.alice, override_key), (override_key, "request"))
+        with patch.dict("os.environ", {"GROQ_API_KEY": ""}, clear=False):
+            self.assertEqual(resolve_groq_api_key(self.bob), (None, "none"))
+
+    def test_rag_service_uses_authenticated_users_groq_key(self):
+        alice_key = "gsk_alice_rag_key_1234567890abcd"
+        s = UserRAGSettings.objects.create(user=self.alice)
+        s.set_groq_api_key(alice_key)
+        s.save()
+
+        with patch("rag.generator.RAGGenerator.call_groq_llm", return_value=("Synthesized via Alice Groq key", None)) as mock_llm:
+            res = RAGService.answer_query("Give me an overview of Infosys", user=self.alice)
+            self.assertTrue(res["llm_used"])
+            self.assertEqual(res["llm_provider"], "groq")
+            self.assertEqual(res["key_source"], "user")
+            self.assertEqual(res["response"], "Synthesized via Alice Groq key")
+            mock_llm.assert_called_once()
+            _, kwargs = mock_llm.call_args
+            self.assertEqual(kwargs["api_key"], alice_key)
+
+    def test_rag_chat_endpoint_rejects_bad_override_key(self):
+        res = self.client.post(
+            "/rag/chat/",
+            {"query": "Hello market"},
+            HTTP_X_GROQ_API_KEY="bad_key",
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("gsk_", res.data["error"])

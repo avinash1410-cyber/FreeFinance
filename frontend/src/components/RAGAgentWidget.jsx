@@ -12,6 +12,10 @@ import VerifiedIcon from '@mui/icons-material/Verified';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import VpnKeyIcon from '@mui/icons-material/VpnKey';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 
 const pulseGlow = keyframes`
   0%, 100% {
@@ -472,6 +476,122 @@ const Disclaimer = styled.div`
   background: #0b1120;
 `;
 
+const KeySettingsPanel = styled.div`
+  background: #0b1222;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const KeySettingsTitle = styled.div`
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    color: ${({ active }) => (active ? '#10b981' : '#94a3b8')};
+    background: ${({ active }) => (active ? 'rgba(16, 185, 129, 0.14)' : 'rgba(148, 163, 184, 0.12)')};
+    border: 1px solid ${({ active }) => (active ? 'rgba(16, 185, 129, 0.35)' : 'rgba(148, 163, 184, 0.25)')};
+  }
+`;
+
+const KeyHintText = styled.div`
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.4;
+
+  a {
+    color: #38bdf8;
+    text-decoration: none;
+  }
+`;
+
+const KeyInputRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+`;
+
+const KeyInputWrapper = styled.div`
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 0 8px;
+
+  input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    font-size: 12px;
+    padding: 7px 4px;
+    font-family: monospace;
+  }
+
+  button {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 2px;
+  }
+`;
+
+const KeyActionButton = styled.button`
+  background: ${({ variant }) => (variant === 'danger' ? 'rgba(239, 68, 68, 0.15)' : 'linear-gradient(135deg, #0284c7 0%, #10b981 100%)')};
+  color: ${({ variant }) => (variant === 'danger' ? '#f87171' : '#ffffff')};
+  border: ${({ variant }) => (variant === 'danger' ? '1px solid rgba(239, 68, 68, 0.35)' : 'none')};
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+`;
+
+const KeyFeedback = styled.div`
+  font-size: 11px;
+  color: ${({ error }) => (error ? '#f87171' : '#10b981')};
+`;
+
+const LlmPill = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 999px;
+  padding: 2px 7px;
+  margin-bottom: 6px;
+`;
+
 const SOURCE_ROUTE_MAP = {
   'Hiring Delegated Traders': '/traders',
   'Verified Traders Index': '/traders',
@@ -504,15 +624,145 @@ const INITIAL_MESSAGE = {
   sources: ['Live Market Feed', 'Screener Financial Database']
 };
 
+const GROQ_LOCAL_STORAGE_KEY = 'freefinance_groq_api_key';
+
+const maskLocalKey = (key) => {
+  if (!key) return '';
+  const trimmed = key.trim();
+  if (trimmed.length <= 8) return '****';
+  return `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}`;
+};
+
 const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([INITIAL_MESSAGE]);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Per-user Groq API key state
+  const [showKeyPanel, setShowKeyPanel] = useState(false);
+  const [groqKeyInput, setGroqKeyInput] = useState('');
+  const [showKeyText, setShowKeyText] = useState(false);
+  const [hasGroqKey, setHasGroqKey] = useState(false);
+  const [groqKeyHint, setGroqKeyHint] = useState('');
+  const [keyStorageMode, setKeyStorageMode] = useState('none'); // 'account' | 'local' | 'server' | 'none'
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyFeedback, setKeyFeedback] = useState(null); // { text, error }
+
   const { authTokens, user } = useContext(AuthContext);
   const navigate = useNavigate();
   const messageEndRef = useRef(null);
+
+  useEffect(() => {
+    const loadKeyStatus = async () => {
+      if (authTokens?.access) {
+        try {
+          const res = await axios.get('/rag/settings/', {
+            headers: { Authorization: `Bearer ${authTokens.access}` },
+          });
+          if (res.data?.has_groq_api_key) {
+            setHasGroqKey(true);
+            setGroqKeyHint(res.data.groq_key_hint || '');
+            setKeyStorageMode('account');
+          } else if (res.data?.server_key_configured) {
+            setHasGroqKey(false);
+            setGroqKeyHint('');
+            setKeyStorageMode('server');
+          } else {
+            setHasGroqKey(false);
+            setGroqKeyHint('');
+            setKeyStorageMode('none');
+          }
+          return;
+        } catch (err) {
+          console.warn('Could not load RAG Groq settings:', err);
+        }
+      }
+      // Guest fallback: localStorage
+      const savedGuestKey = localStorage.getItem(GROQ_LOCAL_STORAGE_KEY) || '';
+      if (savedGuestKey) {
+        setHasGroqKey(true);
+        setGroqKeyHint(maskLocalKey(savedGuestKey));
+        setKeyStorageMode('local');
+      } else {
+        setHasGroqKey(false);
+        setGroqKeyHint('');
+        setKeyStorageMode('none');
+      }
+    };
+
+    if (isOpen) {
+      loadKeyStatus();
+    }
+  }, [isOpen, authTokens?.access]);
+
+  const handleSaveGroqKey = async () => {
+    const trimmed = groqKeyInput.trim();
+    if (!trimmed) {
+      setKeyFeedback({ text: 'Please enter a Groq API key.', error: true });
+      return;
+    }
+    if (!trimmed.startsWith('gsk_') || trimmed.length < 20) {
+      setKeyFeedback({ text: "Invalid format. Groq keys start with 'gsk_'.", error: true });
+      return;
+    }
+
+    setKeyBusy(true);
+    setKeyFeedback(null);
+
+    try {
+      if (authTokens?.access) {
+        const res = await axios.post(
+          '/rag/settings/',
+          { groq_api_key: trimmed },
+          { headers: { Authorization: `Bearer ${authTokens.access}`, 'Content-Type': 'application/json' } }
+        );
+        setHasGroqKey(true);
+        setGroqKeyHint(res.data?.groq_key_hint || maskLocalKey(trimmed));
+        setKeyStorageMode('account');
+        setGroqKeyInput('');
+        setKeyFeedback({ text: 'Saved securely to your account.', error: false });
+      } else {
+        localStorage.setItem(GROQ_LOCAL_STORAGE_KEY, trimmed);
+        setHasGroqKey(true);
+        setGroqKeyHint(maskLocalKey(trimmed));
+        setKeyStorageMode('local');
+        setGroqKeyInput('');
+        setKeyFeedback({ text: 'Saved in this browser (sign in to sync across devices).', error: false });
+      }
+    } catch (err) {
+      const msg = err.response?.data?.error || 'Could not save Groq API key.';
+      setKeyFeedback({ text: msg, error: true });
+    } finally {
+      setKeyBusy(false);
+    }
+  };
+
+  const handleRemoveGroqKey = async () => {
+    setKeyBusy(true);
+    setKeyFeedback(null);
+    try {
+      if (authTokens?.access) {
+        const res = await axios.delete('/rag/settings/', {
+          headers: { Authorization: `Bearer ${authTokens.access}` },
+        });
+        setHasGroqKey(false);
+        setGroqKeyHint('');
+        setKeyStorageMode(res.data?.server_key_configured ? 'server' : 'none');
+      } else {
+        localStorage.removeItem(GROQ_LOCAL_STORAGE_KEY);
+        setHasGroqKey(false);
+        setGroqKeyHint('');
+        setKeyStorageMode('none');
+      }
+      setGroqKeyInput('');
+      setKeyFeedback({ text: 'Groq API key removed.', error: false });
+    } catch (err) {
+      setKeyFeedback({ text: 'Could not remove Groq API key.', error: true });
+    } finally {
+      setKeyBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -558,6 +808,11 @@ const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) =>
       const headers = { 'Content-Type': 'application/json' };
       if (authTokens?.access) {
         headers['Authorization'] = `Bearer ${authTokens.access}`;
+      } else {
+        const guestKey = localStorage.getItem(GROQ_LOCAL_STORAGE_KEY);
+        if (guestKey) {
+          headers['X-Groq-Api-Key'] = guestKey;
+        }
       }
 
       const res = await axios.post('/rag/chat/', {
@@ -569,6 +824,8 @@ const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) =>
         isUser: false,
         text: res.data.response,
         sources: res.data.sources || [],
+        llmUsed: Boolean(res.data.llm_used),
+        keySource: res.data.key_source || 'none',
       };
 
       setMessages((prev) => [...prev, botMsg]);
@@ -774,12 +1031,26 @@ const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) =>
                   <VerifiedIcon style={{ fontSize: 16, color: '#38bdf8' }} />
                 </div>
                 <div className="status">
-                  Live RAG Market Engine
+                  {hasGroqKey
+                    ? `Groq Key Active (${groqKeyHint})`
+                    : keyStorageMode === 'server'
+                      ? 'Live RAG • Server Groq Active'
+                      : 'Live RAG Market Engine'}
                 </div>
               </HeaderTitles>
             </BotInfo>
 
             <HeaderActions>
+              <IconButton
+                title="Configure Your Groq API Key"
+                onClick={() => {
+                  setShowKeyPanel((prev) => !prev);
+                  setKeyFeedback(null);
+                }}
+                style={{ color: hasGroqKey ? '#10b981' : '#94a3b8' }}
+              >
+                <VpnKeyIcon fontSize="small" />
+              </IconButton>
               <IconButton title="Reset Conversation" onClick={handleClear}>
                 <RestartAltIcon fontSize="small" />
               </IconButton>
@@ -789,10 +1060,83 @@ const RAGAgentWidget = ({ isFullscreenOverlay = false, initialStock = null }) =>
             </HeaderActions>
           </ChatHeader>
 
+          {showKeyPanel && (
+            <KeySettingsPanel>
+              <KeySettingsTitle active={hasGroqKey}>
+                <span>🔑 Your Groq API Key</span>
+                <span className="badge">
+                  {hasGroqKey
+                    ? keyStorageMode === 'account'
+                      ? `Account • ${groqKeyHint}`
+                      : `Browser • ${groqKeyHint}`
+                    : keyStorageMode === 'server'
+                      ? 'Server Default'
+                      : 'Not Set'}
+                </span>
+              </KeySettingsTitle>
+              <KeyHintText>
+                {user
+                  ? 'Encrypted & saved to your account for AI synthesis and Text-to-SQL.'
+                  : 'Saved in this browser for guest mode. Sign in to store it encrypted per user.'}{' '}
+                <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">
+                  Get a key →
+                </a>
+              </KeyHintText>
+              <KeyInputRow>
+                <KeyInputWrapper>
+                  <input
+                    type={showKeyText ? 'text' : 'password'}
+                    placeholder={hasGroqKey ? `Replace ${groqKeyHint}...` : 'Enter gsk_... key'}
+                    value={groqKeyInput}
+                    onChange={(e) => setGroqKeyInput(e.target.value)}
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyText((p) => !p)}
+                    title={showKeyText ? 'Hide key' : 'Show key'}
+                  >
+                    {showKeyText ? (
+                      <VisibilityOffIcon style={{ fontSize: 15 }} />
+                    ) : (
+                      <VisibilityIcon style={{ fontSize: 15 }} />
+                    )}
+                  </button>
+                </KeyInputWrapper>
+                <KeyActionButton
+                  type="button"
+                  onClick={handleSaveGroqKey}
+                  disabled={keyBusy || !groqKeyInput.trim()}
+                >
+                  Save
+                </KeyActionButton>
+                {hasGroqKey && (
+                  <KeyActionButton
+                    type="button"
+                    variant="danger"
+                    onClick={handleRemoveGroqKey}
+                    disabled={keyBusy}
+                    title="Remove saved key"
+                  >
+                    <DeleteOutlineIcon style={{ fontSize: 14 }} />
+                  </KeyActionButton>
+                )}
+              </KeyInputRow>
+              {keyFeedback && (
+                <KeyFeedback error={keyFeedback.error}>{keyFeedback.text}</KeyFeedback>
+              )}
+            </KeySettingsPanel>
+          )}
+
           <MessageList>
             {messages.map((m) => (
               <BubbleRow key={m.id} isUser={m.isUser}>
                 <Bubble isUser={m.isUser}>
+                  {!m.isUser && m.llmUsed && (
+                    <LlmPill>
+                      ⚡ Groq{m.keySource === 'user' || m.keySource === 'request' ? ' • Your Key' : ''}
+                    </LlmPill>
+                  )}
                   {renderFormattedText(m.text)}
                   {m.sources && m.sources.length > 0 && (
                     <SourcesBar>

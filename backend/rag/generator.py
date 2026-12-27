@@ -1,4 +1,8 @@
+import json
 import re
+import urllib.error
+import urllib.request
+from typing import Optional, Tuple
 from stock.models import Stock
 from trader.models import Trader
 from relationship.models import RelationShip
@@ -13,7 +17,74 @@ class RAGGenerator:
     """
 
     @classmethod
-    def generate(cls, query: str, context: str, user=None):
+    def call_groq_llm(
+        cls,
+        query: str,
+        context: str,
+        api_key: str,
+        model: str = "llama-3.1-8b-instant",
+        timeout: float = 12.0,
+    ) -> Tuple[Optional[str], Optional[str]]:
+        """
+        Generate a grounded markdown response via Groq's OpenAI-compatible Chat Completions API.
+        Returns (answer_text, error_message). Never includes api_key in errors.
+        """
+        if not api_key:
+            return None, "No Groq API key provided."
+
+        system_prompt = (
+            "You are the FreeFinance AI Financial Copilot. "
+            "Answer the user's question concisely in clean Markdown using ONLY the verified context provided below. "
+            "Do not invent prices, ratios, financial metrics, or page numbers. "
+            "If the context lacks the requested number, state clearly what is missing. "
+            "Preserve any exact figures and citations from the context."
+        )
+        trimmed_context = (context or "")[:6000]
+        user_prompt = f"Verified Context:\n{trimmed_context}\n\nUser Question: {query}"
+
+        body = json.dumps({
+            "model": model or "llama-3.1-8b-instant",
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0.2,
+            "max_tokens": 512,
+        }).encode("utf-8")
+
+        req = urllib.request.Request(
+            "https://api.groq.com/openai/v1/chat/completions",
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                content = data["choices"][0]["message"]["content"].strip()
+                if not content:
+                    return None, "Groq returned an empty response."
+                return content, None
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                return None, "Invalid or revoked Groq API key (HTTP 401)."
+            if e.code == 429:
+                return None, "Groq API rate limit reached (HTTP 429)."
+            return None, f"Groq API request failed (HTTP {e.code})."
+        except Exception:
+            return None, "Could not reach Groq API. Falling back to local RAG engine."
+
+    @classmethod
+    def generate(cls, query: str, context: str, user=None, api_key: Optional[str] = None, model: str = "llama-3.1-8b-instant"):
+        # If a Groq API key is configured, synthesize a grounded response via Groq first
+        if api_key and context:
+            llm_answer, _ = cls.call_groq_llm(query=query, context=context, api_key=api_key, model=model)
+            if llm_answer:
+                return llm_answer, ["Groq LLM Synthesis"]
+
         q = query.lower()
 
         # Case 1: User asks about portfolio / balance

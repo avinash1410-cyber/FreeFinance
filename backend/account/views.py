@@ -1022,8 +1022,20 @@ def rag_agent_chat(request):
         return Response({"error": "Query cannot be empty"}, status=status.HTTP_400_BAD_REQUEST)
 
     user = request.user if request.user and request.user.is_authenticated else None
+    override_key = (
+        request.headers.get('X-Groq-Api-Key')
+        or request.data.get('groq_api_key')
+        or None
+    )
+    if override_key:
+        override_key = str(override_key).strip()
+        from rag.models import validate_groq_api_key
+        err = validate_groq_api_key(override_key)
+        if err:
+            return Response({"error": err}, status=status.HTTP_400_BAD_REQUEST)
+
     from rag.service import RAGService
-    result = RAGService.answer_query(query=query, user=user)
+    result = RAGService.answer_query(query=query, user=user, groq_api_key=override_key)
     return Response(result, status=status.HTTP_200_OK)
 
 

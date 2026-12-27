@@ -42,6 +42,14 @@ api.interceptors.request.use(
         if (tokens?.access) {
           config.headers.Authorization = `Bearer ${tokens.access}`;
         }
+      } else {
+        // In guest mode, attach locally stored Groq API key for /rag/ requests
+        if (config.url && config.url.includes('/rag/')) {
+          const guestGroqKey = await AsyncStorage.getItem('freefinance_groq_api_key');
+          if (guestGroqKey) {
+            config.headers['X-Groq-Api-Key'] = guestGroqKey;
+          }
+        }
       }
     } catch (e) {
       console.warn('Error reading auth token:', e);

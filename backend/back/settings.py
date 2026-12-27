@@ -28,11 +28,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'cg#p$g+j9tax!#a3cup@1$8obt2_+&k3q+pmu)5%asj6yjpkag')
-
-# SECURITY WARNING: don't run with debug turned on in production!
-# DEBUG = False
 DEBUG = os.environ.get('DJANGO_DEBUG', '') != 'False'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'dev-only-insecure-secret-key-change-me'
+    else:
+        raise ValueError("DJANGO_SECRET_KEY environment variable must be set when DEBUG is False")
 
 ALLOWED_HOSTS = ['*']
 
@@ -248,6 +250,10 @@ MEDIA_ROOT =BASE_DIR/'images/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOW_ALL_ORIGINS=True
+from corsheaders.defaults import default_headers
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    'x-groq-api-key',
+]
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 
@@ -259,10 +265,10 @@ if DEBUG:
     PAYTM_WEBSITE = 'WEB_STAGING'
     HOST_URL = 'http://localhost:8080'
 
-cloudinary.config( 
-  cloud_name = "dh9lxhvqt", 
-  api_key = "715576226627654", 
-  api_secret = "QXvgXes5sbid_YhStDN5W88uW38" 
+cloudinary.config(
+    cloud_name=os.environ.get("CLOUDINARY_CLOUD_NAME", ""),
+    api_key=os.environ.get("CLOUDINARY_API_KEY", ""),
+    api_secret=os.environ.get("CLOUDINARY_API_SECRET", ""),
 )
 
 EXCHANGE_SERVICE_URL = os.environ.get('EXCHANGE_SERVICE_URL', 'http://dummy-exchange:8080')

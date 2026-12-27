@@ -6,9 +6,10 @@ from order.models import Order
 from django.views.decorators.csrf import csrf_exempt
 from account.models import Customer
 from rest_framework.decorators import api_view
+import os
 from django.contrib.auth.models import User
-MERCHANTID='aRQfpN33171736399046'
-YOUR_MERCHANT_KEY='AbVHoFGJtyRtMJA2'
+MERCHANTID = os.getenv('PAYTM_MERCHANT_ID', '')
+YOUR_MERCHANT_KEY = os.getenv('PAYTM_MERCHANT_KEY', '')
 from rest_framework.response import Response
 from django.shortcuts import render
 

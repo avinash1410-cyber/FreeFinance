@@ -48,13 +48,13 @@ Rules:
 
 class DynamicSQLGenerator:
     @classmethod
-    def call_groq_llm_for_sql(cls, query: str) -> Optional[str]:
-        api_key = os.getenv("GROQ_API_KEY")
-        if not api_key:
+    def call_groq_llm_for_sql(cls, query: str, api_key: Optional[str] = None, model: str = "llama-3.1-8b-instant") -> Optional[str]:
+        resolved_key = (api_key or os.getenv("GROQ_API_KEY") or "").strip()
+        if not resolved_key:
             return None
 
         body = json.dumps({
-            "model": "llama-3.1-8b-instant",
+            "model": model or "llama-3.1-8b-instant",
             "messages": [
                 {"role": "system", "content": FINANCIAL_SCHEMA_PROMPT},
                 {"role": "user", "content": f"Write a SQL query for: {query}"}
@@ -68,7 +68,7 @@ class DynamicSQLGenerator:
             data=body,
             headers={
                 "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}"
+                "Authorization": f"Bearer {resolved_key}"
             }
         )
 
@@ -134,9 +134,10 @@ class DynamicSQLGenerator:
         return None
 
     @classmethod
-    def execute_dynamic_query(cls, query: str) -> Optional[Dict[str, Any]]:
+    def execute_dynamic_query(cls, query: str, api_key: Optional[str] = None, model: str = "llama-3.1-8b-instant") -> Optional[Dict[str, Any]]:
         # 1. Try Groq Text-to-SQL if API key is present
-        sql = cls.call_groq_llm_for_sql(query)
+        sql = cls.call_groq_llm_for_sql(query, api_key=api_key, model=model)
+        llm_used = bool(sql)
 
         # 2. Fallback to deterministic SQL pattern
         if not sql:
@@ -189,5 +190,6 @@ class DynamicSQLGenerator:
             "response": output,
             "sql": sql,
             "rows": rows,
+            "llm_used": llm_used,
             "sources": ["PostgreSQL Dynamic Financial Ledger", "Quarterly Exchange Filings"]
         }

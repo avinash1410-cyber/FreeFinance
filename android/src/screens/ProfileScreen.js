@@ -9,17 +9,59 @@ import {
   Alert,
   SafeAreaView,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
 import api, { getApiBaseUrl, setApiBaseUrl } from '../config/api';
+
+const GROQ_STORAGE_KEY = 'freefinance_groq_api_key';
+
+const maskLocalKey = (key) => {
+  if (!key) return '';
+  const trimmed = key.trim();
+  if (trimmed.length <= 8) return '****';
+  return `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}`;
+};
 
 const ProfileScreen = ({ navigation }) => {
   const { user, customer, logout } = useContext(AuthContext);
 
   const [apiUrl, setApiUrl] = useState(getApiBaseUrl());
   const [dossierSnippet, setDossierSnippet] = useState(null);
+  const [groqKeyInput, setGroqKeyInput] = useState('');
+  const [showGroqKey, setShowGroqKey] = useState(false);
+  const [hasGroqKey, setHasGroqKey] = useState(false);
+  const [groqKeyHint, setGroqKeyHint] = useState('');
+  const [savingGroqKey, setSavingGroqKey] = useState(false);
+
+  const loadGroqSettings = async () => {
+    if (user) {
+      try {
+        const res = await api.get('/rag/settings/');
+        if (res.data?.has_groq_api_key) {
+          setHasGroqKey(true);
+          setGroqKeyHint(res.data.groq_key_hint || '');
+        } else {
+          setHasGroqKey(false);
+          setGroqKeyHint('');
+        }
+        return;
+      } catch (err) {
+        console.warn('Could not load Groq key status:', err);
+      }
+    }
+    const saved = await AsyncStorage.getItem(GROQ_STORAGE_KEY);
+    if (saved) {
+      setHasGroqKey(true);
+      setGroqKeyHint(maskLocalKey(saved));
+    } else {
+      setHasGroqKey(false);
+      setGroqKeyHint('');
+    }
+  };
 
   useEffect(() => {
+    loadGroqSettings();
     if (user) {
       api
         .get('/account/dossier/')
@@ -31,6 +73,53 @@ const ProfileScreen = ({ navigation }) => {
         .catch(() => {});
     }
   }, [user]);
+
+  const handleSaveGroqKey = async () => {
+    const trimmed = groqKeyInput.trim();
+    if (!trimmed.startsWith('gsk_') || trimmed.length < 20) {
+      Alert.alert('Invalid Key', "Groq API keys must start with 'gsk_' and be valid.");
+      return;
+    }
+    setSavingGroqKey(true);
+    try {
+      if (user) {
+        const res = await api.post('/rag/settings/', { groq_api_key: trimmed });
+        setHasGroqKey(true);
+        setGroqKeyHint(res.data?.groq_key_hint || maskLocalKey(trimmed));
+        setGroqKeyInput('');
+        Alert.alert('Groq Key Saved', 'Encrypted and saved to your account.');
+      } else {
+        await AsyncStorage.setItem(GROQ_STORAGE_KEY, trimmed);
+        setHasGroqKey(true);
+        setGroqKeyHint(maskLocalKey(trimmed));
+        setGroqKeyInput('');
+        Alert.alert('Groq Key Saved', 'Saved locally on this device for guest mode.');
+      }
+    } catch (err) {
+      Alert.alert('Save Failed', err.response?.data?.error || 'Could not save Groq API key.');
+    } finally {
+      setSavingGroqKey(false);
+    }
+  };
+
+  const handleRemoveGroqKey = async () => {
+    setSavingGroqKey(true);
+    try {
+      if (user) {
+        await api.delete('/rag/settings/');
+      } else {
+        await AsyncStorage.removeItem(GROQ_STORAGE_KEY);
+      }
+      setHasGroqKey(false);
+      setGroqKeyHint('');
+      setGroqKeyInput('');
+      Alert.alert('Removed', 'Groq API key removed.');
+    } catch (err) {
+      Alert.alert('Error', 'Could not remove Groq API key.');
+    } finally {
+      setSavingGroqKey(false);
+    }
+  };
 
   const handleSaveApiUrl = async () => {
     if (!apiUrl.trim()) return;
@@ -101,6 +190,54 @@ const ProfileScreen = ({ navigation }) => {
               placeholderTextColor="#64748b"
             />
             <TouchableOpacity style={styles.saveHostBtn} onPress={handleSaveApiUrl}>
+              <Text style={styles.saveHostText}>Save</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Per-User Groq API Key for RAG Copilot */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>
+            <Ionicons name="key-outline" size={16} color={hasGroqKey ? '#10b981' : '#38bdf8'} /> Groq API Key (AI Copilot)
+          </Text>
+          <Text style={styles.cardSub}>
+            {user
+              ? 'Stored encrypted per user on the backend and used automatically by the RAG Copilot.'
+              : 'Stored on this device for guest mode. Sign in to sync encrypted with your account.'}
+          </Text>
+          {hasGroqKey && (
+            <View style={styles.activeKeyRow}>
+              <Text style={styles.activeKeyBadge}>Active: {groqKeyHint}</Text>
+              <TouchableOpacity onPress={handleRemoveGroqKey} disabled={savingGroqKey}>
+                <Text style={styles.removeKeyLink}>Remove</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          <View style={styles.hostInputRow}>
+            <View style={styles.secretInputWrap}>
+              <TextInput
+                style={styles.secretInput}
+                value={groqKeyInput}
+                onChangeText={setGroqKeyInput}
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry={!showGroqKey}
+                placeholder={hasGroqKey ? 'Replace gsk_... key' : 'Enter gsk_... key'}
+                placeholderTextColor="#64748b"
+              />
+              <TouchableOpacity onPress={() => setShowGroqKey((p) => !p)} style={{ paddingHorizontal: 8 }}>
+                <Ionicons
+                  name={showGroqKey ? 'eye-off-outline' : 'eye-outline'}
+                  size={18}
+                  color="#94a3b8"
+                />
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              style={[styles.saveHostBtn, { backgroundColor: '#10b981' }, savingGroqKey && { opacity: 0.5 }]}
+              onPress={handleSaveGroqKey}
+              disabled={savingGroqKey}
+            >
               <Text style={styles.saveHostText}>Save</Text>
             </TouchableOpacity>
           </View>
@@ -306,6 +443,46 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 13,
     fontWeight: '700',
+  },
+  activeKeyRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.3)',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 10,
+  },
+  activeKeyBadge: {
+    color: '#10b981',
+    fontSize: 12,
+    fontWeight: '700',
+    fontFamily: 'monospace',
+  },
+  removeKeyLink: {
+    color: '#f87171',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  secretInputWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0f172a',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    height: 42,
+    paddingLeft: 12,
+  },
+  secretInput: {
+    flex: 1,
+    color: '#f8fafc',
+    fontSize: 13,
+    fontFamily: 'monospace',
   },
   codeBox: {
     backgroundColor: '#0f172a',
